@@ -4,6 +4,7 @@ members = [
     "crates/pixelsprite-core",
     "crates/pixelsprite-mesh",
     "crates/pixelsprite-rig",
+    "crates/pixelsprite-render",
 ]
 
 [workspace.package]
