@@ -1,0 +1,173 @@
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+pub const SCHEMA_VERSION: u32 = 1;
+pub const GENERATOR_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Debug, Error)]
+pub enum CoreError {
+    #[error("unsupported schema_version {0}; expected {SCHEMA_VERSION}")]
+    UnsupportedSchemaVersion(u32),
+
+    #[error("invalid asset id '{0}': must be 1..=64 ASCII [a-zA-Z0-9_-] and not a Windows reserved device name")]
+    InvalidAssetId(String),
+
+    #[error("palette_groups must not be empty")]
+    EmptyPalette,
+
+    #[error("invalid hex color '{0}': expected #RRGGBB")]
+    InvalidHexColor(String),
+
+    #[error("parts must not be empty")]
+    EmptyParts,
+
+    #[error("duplicate part id '{0}'")]
+    DuplicatePartId(String),
+
+    #[error("unknown material '{0}' referenced by part")]
+    UnknownMaterial(String),
+
+    #[error("invalid transform or part field: {0}")]
+    InvalidTransform(String),
+
+    #[error("invalid render preset: {0}")]
+    InvalidPreset(String),
+
+    #[error("serialization error: {0}")]
+    Serialization(#[from] serde_json::Error),
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Archetype {
+    Biped,
+    Quadruped,
+    Flying,
+    Blob,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ShapeKind {
+    Sphere,
+    Ellipsoid,
+    Box,
+    RoundedBox,
+    Cylinder,
+    Capsule,
+    Cone,
+    Torus,
+    Prism,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum BoneTag {
+    Root,
+    Torso,
+    Head,
+    ArmL,
+    ArmR,
+    LegL,
+    LegR,
+    WingL,
+    WingR,
+    Tail,
+    Eye,
+    Horn,
+    Weapon,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum OutlineMode {
+    #[default]
+    Full,
+    SilhouetteOnly,
+    None,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum OutlineStyle {
+    #[default]
+    TintedDark,
+    SingleDarkInk,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum AnimationKind {
+    Idle,
+    Walk,
+    Attack,
+    Hit,
+    Death,
+    Special,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MonsterSpec {
+    pub schema_version: u32,
+    pub id: String,
+    pub archetype: Archetype,
+    #[serde(default)]
+    pub seed: u64,
+    pub palette_groups: BTreeMap<String, String>,
+    pub parts: Vec<PartSpec>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct PartSpec {
+    pub id: String,
+    pub shape: ShapeKind,
+    pub bone: BoneTag,
+    pub pos: [f32; 3],
+    #[serde(default)]
+    pub rot: [f32; 3],
+    pub size: [f32; 3],
+    pub mat: String,
+    #[serde(default)]
+    pub mirror_x: bool,
+    #[serde(default)]
+    pub outline: OutlineMode,
+    #[serde(default)]
+    pub pivot_override: Option<[f32; 3]>,
+}
