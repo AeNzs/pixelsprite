@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "bat_flying",
+  "archetype": "flying",
+  "seed": 303,
+  "palette_groups": {
+    "fur": "#4b3869",
+    "wing": "#7a5195",
+    "ear": "#c77dbb",
+    "eye": "#ff4d6d",
+    "fang": "#f7f3e8"
+  },
+  "parts": [
+    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.42, 0.0], "size": [0.34, 0.42, 0.30], "mat": "fur" },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.68, 0.04], "size": [0.34, 0.30, 0.30], "mat": "fur" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.09, 0.70, 0.18], "size": [0.08, 0.08, 0.05], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "ear", "shape": "cone", "bone": "horn", "pos": [0.12, 0.89, 0.02], "rot": [0.0, 0.0, -18.0], "size": [0.11, 0.22, 0.09], "mat": "ear", "mirror_x": true },
+    { "id": "fang", "shape": "cone", "bone": "head", "pos": [0.05, 0.58, 0.18], "rot": [180.0, 0.0, 0.0], "size": [0.04, 0.07, 0.04], "mat": "fang", "mirror_x": true, "outline": "none" },
+    { "id": "wing_arm", "shape": "prism", "bone": "wing_l", "pos": [0.38, 0.52, -0.02], "rot": [0.0, 0.0, -15.0], "size": [0.46, 0.32, 0.08], "mat": "wing", "mirror_x": true },
+    { "id": "foot", "shape": "capsule", "bone": "leg_l", "pos": [0.08, 0.18, 0.0], "size": [0.08, 0.16, 0.08], "mat": "fur", "mirror_x": true },
+    { "id": "tail", "shape": "cone", "bone": "tail", "pos": [0.0, 0.26, -0.16], "rot": [-75.0, 0.0, 0.0], "size": [0.08, 0.18, 0.08], "mat": "fur" }
+  ]
+}

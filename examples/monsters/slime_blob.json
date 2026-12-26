@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "slime_blob",
+  "archetype": "blob",
+  "seed": 404,
+  "palette_groups": {
+    "jelly": "#34b890",
+    "core": "#98f5cb",
+    "crown": "#ffd166",
+    "eye": "#1c2541"
+  },
+  "parts": [
+    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.38, 0.0], "size": [0.84, 0.72, 0.78], "mat": "jelly" },
+    { "id": "core", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.42, 0.18], "size": [0.44, 0.38, 0.34], "mat": "core", "outline": "silhouette_only" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.16, 0.46, 0.36], "size": [0.11, 0.13, 0.07], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "nub", "shape": "cone", "bone": "horn", "pos": [0.0, 0.80, 0.0], "size": [0.16, 0.20, 0.16], "mat": "crown" },
+    { "id": "arm", "shape": "sphere", "bone": "arm_l", "pos": [0.42, 0.30, 0.06], "size": [0.18, 0.14, 0.16], "mat": "jelly", "mirror_x": true }
+  ]
+}
