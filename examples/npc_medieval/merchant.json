@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "merchant",
+  "archetype": "biped",
+  "seed": 1106,
+  "palette_groups": {
+    "coat": "#2c6b4f",
+    "gold": "#e8ba4a",
+    "fur": "#e3d8c1",
+    "skin": "#e8be9c",
+    "hat": "#4c2c3d",
+    "pack": "#70492e",
+    "leather": "#4a3022",
+    "coin": "#ffd84d",
+    "eye": "#1f2430"
+  },
+  "parts": [
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.54, 0.0], "size": [0.48, 0.50, 0.36], "mat": "coat" },
+    { "id": "coat_trim", "shape": "box", "bone": "torso", "pos": [0.0, 0.50, 0.16], "size": [0.12, 0.44, 0.06], "mat": "gold", "outline": "silhouette_only" },
+    { "id": "fur_collar", "shape": "torus", "bone": "torso", "pos": [0.0, 0.77, 0.01], "size": [0.42, 0.11, 0.34], "mat": "fur" },
+    { "id": "belt", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.39, 0.0], "size": [0.48, 0.08, 0.36], "mat": "leather" },
+    { "id": "backpack", "shape": "rounded_box", "bone": "torso", "pos": [0.0, 0.60, -0.22], "size": [0.38, 0.36, 0.22], "mat": "pack" },
+    { "id": "bedroll", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.80, -0.22], "rot": [0.0, 0.0, 90.0], "size": [0.14, 0.42, 0.14], "mat": "fur" },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.29, 0.56, 0.02], "rot": [0.0, 0.0, 12.0], "size": [0.14, 0.28, 0.14], "mat": "coat", "mirror_x": true },
+    { "id": "cuff", "shape": "cylinder", "bone": "arm_l", "pos": [0.32, 0.45, 0.04], "size": [0.14, 0.06, 0.14], "mat": "fur", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.33, 0.40, 0.05], "size": [0.10, 0.10, 0.10], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.36, 0.34, 0.34], "mat": "skin" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.95, 0.18], "size": [0.055, 0.06, 0.04], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "beard", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 0.80, 0.12], "size": [0.28, 0.14, 0.18], "mat": "leather" },
+    { "id": "hat_brim", "shape": "torus", "bone": "head", "pos": [0.0, 1.06, 0.0], "size": [0.46, 0.10, 0.42], "mat": "fur" },
+    { "id": "hat_dome", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 1.16, -0.01], "size": [0.40, 0.24, 0.38], "mat": "hat" },
+    { "id": "hat_gem", "shape": "sphere", "bone": "head", "pos": [0.0, 1.12, 0.19], "size": [0.07, 0.07, 0.05], "mat": "coin", "outline": "none", "emissive": true },
+    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.13, 0.20, 0.0], "size": [0.14, 0.32, 0.14], "mat": "leather", "mirror_x": true },
+    { "id": "boot", "shape": "rounded_box", "bone": "leg_l", "pos": [0.13, 0.06, 0.05], "size": [0.14, 0.09, 0.19], "mat": "pack", "mirror_x": true },
+    { "id": "coin_sack", "shape": "sphere", "bone": "weapon", "pos": [-0.34, 0.43, 0.14], "size": [0.19, 0.18, 0.18], "mat": "gold" },
+    { "id": "sack_tie", "shape": "cylinder", "bone": "weapon", "pos": [-0.34, 0.53, 0.14], "size": [0.09, 0.06, 0.09], "mat": "pack", "outline": "silhouette_only" },
+    { "id": "sack_flare", "shape": "cone", "bone": "weapon", "pos": [-0.34, 0.57, 0.14], "rot": [180.0, 0.0, 0.0], "size": [0.12, 0.08, 0.12], "mat": "gold" }
+  ]
+}

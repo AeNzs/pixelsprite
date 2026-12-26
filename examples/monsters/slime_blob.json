@@ -7,13 +7,22 @@
     "jelly": "#34b890",
     "core": "#98f5cb",
     "crown": "#ffd166",
-    "eye": "#1c2541"
+    "gem": "#ff5d8f",
+    "eye": "#1c2541",
+    "blush": "#ff8fab"
   },
   "parts": [
-    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.38, 0.0], "size": [0.84, 0.72, 0.78], "mat": "jelly" },
-    { "id": "core", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.42, 0.18], "size": [0.44, 0.38, 0.34], "mat": "core", "outline": "silhouette_only" },
-    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.16, 0.46, 0.36], "size": [0.11, 0.13, 0.07], "mat": "eye", "mirror_x": true, "outline": "none" },
-    { "id": "nub", "shape": "cone", "bone": "horn", "pos": [0.0, 0.80, 0.0], "size": [0.16, 0.20, 0.16], "mat": "crown" },
-    { "id": "arm", "shape": "sphere", "bone": "arm_l", "pos": [0.42, 0.30, 0.06], "size": [0.18, 0.14, 0.16], "mat": "jelly", "mirror_x": true }
+    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.36, 0.0], "size": [0.82, 0.66, 0.74], "mat": "jelly" },
+    { "id": "skirt", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.16, 0.0], "size": [0.88, 0.26, 0.80], "mat": "jelly", "outline": "silhouette_only" },
+    { "id": "core", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.42, 0.16], "size": [0.42, 0.36, 0.32], "mat": "core", "outline": "silhouette_only", "emissive": true },
+    { "id": "bubble_l", "shape": "sphere", "bone": "torso", "pos": [0.22, 0.56, 0.10], "size": [0.12, 0.12, 0.12], "mat": "core", "outline": "none", "emissive": true },
+    { "id": "bubble_r", "shape": "sphere", "bone": "torso", "pos": [-0.24, 0.32, 0.22], "size": [0.09, 0.09, 0.09], "mat": "core", "outline": "none", "emissive": true },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.16, 0.44, 0.34], "size": [0.11, 0.13, 0.07], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "blush", "shape": "ellipsoid", "bone": "head", "pos": [0.25, 0.36, 0.30], "size": [0.09, 0.05, 0.05], "mat": "blush", "mirror_x": true, "outline": "none" },
+    { "id": "crown_base", "shape": "cylinder", "bone": "horn", "pos": [0.0, 0.68, 0.0], "size": [0.28, 0.10, 0.28], "mat": "crown" },
+    { "id": "crown_spike_c", "shape": "cone", "bone": "horn", "pos": [0.0, 0.80, 0.08], "size": [0.09, 0.16, 0.09], "mat": "crown" },
+    { "id": "crown_spike_s", "shape": "cone", "bone": "horn", "pos": [0.10, 0.78, -0.02], "rot": [0.0, 0.0, -18.0], "size": [0.08, 0.14, 0.08], "mat": "crown", "mirror_x": true },
+    { "id": "crown_gem", "shape": "sphere", "bone": "horn", "pos": [0.0, 0.70, 0.14], "size": [0.07, 0.07, 0.05], "mat": "gem", "outline": "none", "emissive": true },
+    { "id": "arm", "shape": "sphere", "bone": "arm_l", "pos": [0.39, 0.28, 0.06], "size": [0.19, 0.14, 0.16], "mat": "jelly", "mirror_x": true }
   ]
 }

@@ -9,18 +9,32 @@
     "horn": "#e5d5b5",
     "eye": "#ffe066",
     "weapon": "#7a8599",
-    "hilt": "#593b2a"
+    "hilt": "#593b2a",
+    "belt": "#3d2a2e",
+    "buckle": "#e8b94a",
+    "fang": "#f7f3e8"
   },
   "parts": [
-    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.56, 0.0], "size": [0.46, 0.50, 0.34], "mat": "skin" },
-    { "id": "belly", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.52, 0.14], "size": [0.28, 0.32, 0.14], "mat": "belly", "outline": "silhouette_only" },
-    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.96, 0.03], "size": [0.40, 0.36, 0.36], "mat": "skin" },
-    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.10, 1.00, 0.19], "size": [0.09, 0.10, 0.06], "mat": "eye", "mirror_x": true, "outline": "none" },
-    { "id": "horn", "shape": "cone", "bone": "horn", "pos": [0.13, 1.22, -0.02], "rot": [-10.0, 0.0, -24.0], "size": [0.10, 0.24, 0.10], "mat": "horn", "mirror_x": true },
-    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.31, 0.62, 0.02], "rot": [0.0, 0.0, 12.0], "size": [0.13, 0.32, 0.13], "mat": "skin", "mirror_x": true },
-    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.14, 0.19, 0.0], "size": [0.15, 0.36, 0.15], "mat": "skin", "mirror_x": true },
-    { "id": "tail", "shape": "cone", "bone": "tail", "pos": [0.0, 0.38, -0.24], "rot": [-65.0, 0.0, 0.0], "size": [0.09, 0.30, 0.09], "mat": "skin" },
-    { "id": "club_handle", "shape": "cylinder", "bone": "weapon", "pos": [-0.34, 0.56, 0.14], "rot": [55.0, 0.0, 0.0], "size": [0.06, 0.22, 0.06], "mat": "hilt" },
-    { "id": "club_head", "shape": "prism", "bone": "weapon", "pos": [-0.34, 0.66, 0.26], "rot": [55.0, 0.0, 0.0], "size": [0.12, 0.24, 0.12], "mat": "weapon" }
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.56, 0.0], "size": [0.46, 0.48, 0.34], "mat": "skin" },
+    { "id": "belly", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.52, 0.13], "size": [0.28, 0.30, 0.14], "mat": "belly", "outline": "silhouette_only" },
+    { "id": "belt", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.38, 0.0], "size": [0.44, 0.08, 0.34], "mat": "belt" },
+    { "id": "buckle", "shape": "box", "bone": "torso", "pos": [0.0, 0.38, 0.17], "size": [0.10, 0.08, 0.05], "mat": "buckle", "outline": "none" },
+    { "id": "shoulder", "shape": "sphere", "bone": "arm_l", "pos": [0.22, 0.72, 0.0], "size": [0.15, 0.14, 0.15], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.03], "size": [0.40, 0.36, 0.36], "mat": "skin" },
+    { "id": "brow", "shape": "box", "bone": "head", "pos": [0.10, 1.04, 0.19], "rot": [0.0, 0.0, -16.0], "size": [0.11, 0.04, 0.06], "mat": "belt", "mirror_x": true, "outline": "none" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.10, 0.98, 0.19], "size": [0.09, 0.09, 0.06], "mat": "eye", "mirror_x": true, "outline": "none", "emissive": true },
+    { "id": "ear", "shape": "cone", "bone": "head", "pos": [0.22, 0.95, 0.0], "rot": [0.0, 0.0, -72.0], "size": [0.08, 0.18, 0.07], "mat": "skin", "mirror_x": true },
+    { "id": "fang", "shape": "cone", "bone": "head", "pos": [0.06, 0.82, 0.19], "rot": [0.0, 0.0, 0.0], "size": [0.035, 0.06, 0.035], "mat": "fang", "mirror_x": true, "outline": "none" },
+    { "id": "horn_base", "shape": "cone", "bone": "horn", "pos": [0.12, 1.15, -0.02], "rot": [-10.0, 0.0, -24.0], "size": [0.10, 0.18, 0.10], "mat": "horn", "mirror_x": true },
+    { "id": "horn_tip", "shape": "cone", "bone": "horn", "pos": [0.17, 1.28, -0.05], "rot": [-22.0, 0.0, -12.0], "size": [0.065, 0.16, 0.065], "mat": "horn", "mirror_x": true },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.29, 0.58, 0.02], "rot": [0.0, 0.0, 14.0], "size": [0.12, 0.30, 0.12], "mat": "skin", "mirror_x": true },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.32, 0.43, 0.04], "size": [0.11, 0.11, 0.11], "mat": "belly", "mirror_x": true },
+    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.14, 0.21, 0.0], "size": [0.15, 0.34, 0.15], "mat": "skin", "mirror_x": true },
+    { "id": "foot", "shape": "rounded_box", "bone": "leg_l", "pos": [0.14, 0.07, 0.05], "size": [0.14, 0.10, 0.20], "mat": "belt", "mirror_x": true },
+    { "id": "tail_mid", "shape": "capsule", "bone": "tail", "pos": [0.0, 0.38, -0.22], "rot": [-65.0, 0.0, 0.0], "size": [0.07, 0.26, 0.07], "mat": "skin" },
+    { "id": "tail_tip", "shape": "cone", "bone": "tail", "pos": [0.0, 0.48, -0.36], "rot": [-15.0, 0.0, 0.0], "size": [0.11, 0.14, 0.07], "mat": "belt" },
+    { "id": "club_handle", "shape": "cylinder", "bone": "weapon", "pos": [-0.32, 0.50, 0.12], "rot": [58.0, 0.0, 0.0], "size": [0.055, 0.26, 0.055], "mat": "hilt" },
+    { "id": "club_head", "shape": "prism", "bone": "weapon", "pos": [-0.32, 0.61, 0.26], "rot": [58.0, 0.0, 0.0], "size": [0.13, 0.24, 0.13], "mat": "weapon" },
+    { "id": "club_spike", "shape": "cone", "bone": "weapon", "pos": [-0.25, 0.63, 0.28], "rot": [0.0, 0.0, -90.0], "size": [0.045, 0.08, 0.045], "mat": "horn", "outline": "none" }
   ]
 }

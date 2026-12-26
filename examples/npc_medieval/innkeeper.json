@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "innkeeper",
+  "archetype": "biped",
+  "seed": 1103,
+  "palette_groups": {
+    "skin": "#edc3a1",
+    "tunic": "#8c4a32",
+    "apron": "#ebe4d5",
+    "pants": "#423a35",
+    "hair": "#754f2b",
+    "blush": "#e88b82",
+    "wood": "#9c6633",
+    "foam": "#fff8e8",
+    "eye": "#222630"
+  },
+  "parts": [
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.54, 0.02], "size": [0.58, 0.52, 0.48], "mat": "tunic" },
+    { "id": "apron", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.46, 0.18], "size": [0.42, 0.46, 0.20], "mat": "apron", "outline": "silhouette_only" },
+    { "id": "collar", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.77, 0.03], "size": [0.30, 0.08, 0.28], "mat": "apron", "outline": "silhouette_only" },
+    { "id": "shoulder", "shape": "sphere", "bone": "arm_l", "pos": [0.29, 0.69, 0.02], "size": [0.16, 0.15, 0.16], "mat": "tunic", "mirror_x": true },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.34, 0.55, 0.04], "rot": [0.0, 0.0, 14.0], "size": [0.13, 0.28, 0.13], "mat": "skin", "mirror_x": true },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.36, 0.41, 0.06], "size": [0.11, 0.10, 0.11], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.38, 0.35, 0.35], "mat": "skin" },
+    { "id": "hair_side", "shape": "ellipsoid", "bone": "head", "pos": [0.16, 0.99, -0.02], "size": [0.12, 0.18, 0.24], "mat": "hair", "mirror_x": true },
+    { "id": "hair_back", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 0.99, -0.10], "size": [0.34, 0.22, 0.20], "mat": "hair" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.96, 0.18], "size": [0.055, 0.06, 0.04], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "blush", "shape": "ellipsoid", "bone": "head", "pos": [0.12, 0.90, 0.17], "size": [0.07, 0.045, 0.04], "mat": "blush", "mirror_x": true, "outline": "none" },
+    { "id": "nose", "shape": "sphere", "bone": "head", "pos": [0.0, 0.92, 0.20], "size": [0.07, 0.06, 0.06], "mat": "blush", "outline": "none" },
+    { "id": "mustache", "shape": "ellipsoid", "bone": "head", "pos": [0.07, 0.86, 0.18], "rot": [0.0, 0.0, -14.0], "size": [0.16, 0.07, 0.08], "mat": "hair", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.15, 0.20, 0.0], "size": [0.16, 0.32, 0.16], "mat": "pants", "mirror_x": true },
+    { "id": "shoe", "shape": "rounded_box", "bone": "leg_l", "pos": [0.15, 0.06, 0.05], "size": [0.15, 0.09, 0.20], "mat": "hair", "mirror_x": true },
+    { "id": "mug_body", "shape": "cylinder", "bone": "weapon", "pos": [-0.36, 0.48, 0.14], "size": [0.15, 0.20, 0.15], "mat": "wood" },
+    { "id": "mug_foam", "shape": "ellipsoid", "bone": "weapon", "pos": [-0.36, 0.59, 0.14], "size": [0.17, 0.09, 0.17], "mat": "foam", "outline": "silhouette_only" },
+    { "id": "mug_handle", "shape": "torus", "bone": "weapon", "pos": [-0.44, 0.48, 0.14], "rot": [90.0, 0.0, 0.0], "size": [0.09, 0.12, 0.04], "mat": "pants" }
+  ]
+}

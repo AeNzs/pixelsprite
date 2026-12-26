@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "shop_cat",
+  "archetype": "quadruped",
+  "seed": 1110,
+  "palette_groups": {
+    "fur": "#d98c4a",
+    "cream": "#f7ebd2",
+    "stripe": "#8f4e27",
+    "scarf": "#c93844",
+    "bell": "#ffd447",
+    "eye": "#4ff08c",
+    "nose": "#f294a8"
+  },
+  "parts": [
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.38, 0.0], "size": [0.34, 0.30, 0.56], "mat": "fur" },
+    { "id": "belly", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.35, 0.18], "size": [0.28, 0.24, 0.26], "mat": "cream", "outline": "silhouette_only" },
+    { "id": "stripe_back", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.49, -0.06], "size": [0.18, 0.12, 0.34], "mat": "stripe", "outline": "silhouette_only" },
+    { "id": "scarf", "shape": "torus", "bone": "torso", "pos": [0.0, 0.50, 0.22], "rot": [18.0, 0.0, 0.0], "size": [0.30, 0.10, 0.26], "mat": "scarf" },
+    { "id": "bell", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.45, 0.35], "size": [0.09, 0.09, 0.08], "mat": "bell", "outline": "none", "emissive": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.62, 0.28], "size": [0.34, 0.28, 0.28], "mat": "fur" },
+    { "id": "cheek", "shape": "ellipsoid", "bone": "head", "pos": [0.13, 0.58, 0.32], "size": [0.12, 0.09, 0.12], "mat": "cream", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "muzzle", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 0.57, 0.40], "size": [0.14, 0.09, 0.09], "mat": "cream", "outline": "silhouette_only" },
+    { "id": "nose", "shape": "sphere", "bone": "head", "pos": [0.0, 0.59, 0.44], "size": [0.055, 0.045, 0.04], "mat": "nose", "outline": "none" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.085, 0.64, 0.40], "size": [0.08, 0.08, 0.05], "mat": "eye", "mirror_x": true, "outline": "none", "emissive": true },
+    { "id": "ear_outer", "shape": "cone", "bone": "horn", "pos": [0.11, 0.78, 0.26], "rot": [0.0, 0.0, -16.0], "size": [0.11, 0.17, 0.08], "mat": "fur", "mirror_x": true },
+    { "id": "ear_inner", "shape": "cone", "bone": "horn", "pos": [0.11, 0.77, 0.29], "rot": [0.0, 0.0, -16.0], "size": [0.06, 0.11, 0.04], "mat": "nose", "mirror_x": true, "outline": "none" },
+    { "id": "front_leg", "shape": "capsule", "bone": "leg_l", "pos": [0.11, 0.17, 0.16], "size": [0.10, 0.28, 0.10], "mat": "fur", "mirror_x": true },
+    { "id": "front_paw", "shape": "sphere", "bone": "leg_l", "pos": [0.11, 0.06, 0.18], "size": [0.10, 0.07, 0.12], "mat": "cream", "mirror_x": true },
+    { "id": "back_leg", "shape": "capsule", "bone": "leg_l", "pos": [0.11, 0.17, -0.16], "size": [0.11, 0.28, 0.11], "mat": "fur", "mirror_x": true },
+    { "id": "back_paw", "shape": "sphere", "bone": "leg_l", "pos": [0.11, 0.06, -0.14], "size": [0.10, 0.07, 0.12], "mat": "cream", "mirror_x": true },
+    { "id": "tail_base", "shape": "capsule", "bone": "tail", "pos": [0.0, 0.48, -0.28], "rot": [-35.0, 0.0, 0.0], "size": [0.09, 0.26, 0.09], "mat": "fur" },
+    { "id": "tail_tip", "shape": "sphere", "bone": "tail", "pos": [0.0, 0.62, -0.36], "size": [0.11, 0.11, 0.11], "mat": "cream" }
+  ]
+}

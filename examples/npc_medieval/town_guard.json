@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "town_guard",
+  "archetype": "biped",
+  "seed": 1101,
+  "palette_groups": {
+    "armor": "#8b97a8",
+    "dark_metal": "#464f5e",
+    "tunic": "#334d7a",
+    "crest": "#c93b42",
+    "skin": "#e8be9e",
+    "leather": "#5c3c28",
+    "gold": "#e6b84c",
+    "eye": "#1f2430",
+    "wood": "#704d30"
+  },
+  "parts": [
+    { "id": "torso", "shape": "rounded_box", "bone": "torso", "pos": [0.0, 0.56, 0.0], "size": [0.42, 0.46, 0.30], "mat": "armor" },
+    { "id": "tabard", "shape": "box", "bone": "torso", "pos": [0.0, 0.46, 0.14], "size": [0.24, 0.40, 0.07], "mat": "tunic", "outline": "silhouette_only" },
+    { "id": "emblem", "shape": "prism", "bone": "torso", "pos": [0.0, 0.54, 0.18], "rot": [90.0, 0.0, 0.0], "size": [0.10, 0.04, 0.12], "mat": "gold", "outline": "none" },
+    { "id": "belt", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.38, 0.0], "size": [0.44, 0.08, 0.32], "mat": "leather" },
+    { "id": "buckle", "shape": "box", "bone": "torso", "pos": [0.0, 0.38, 0.17], "size": [0.09, 0.07, 0.04], "mat": "gold", "outline": "none" },
+    { "id": "pauldron", "shape": "sphere", "bone": "arm_l", "pos": [0.25, 0.72, 0.0], "size": [0.20, 0.17, 0.19], "mat": "armor", "mirror_x": true },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.28, 0.56, 0.02], "rot": [0.0, 0.0, 8.0], "size": [0.12, 0.28, 0.12], "mat": "tunic", "mirror_x": true },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.30, 0.42, 0.04], "size": [0.11, 0.10, 0.11], "mat": "dark_metal", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.36, 0.34, 0.34], "mat": "skin" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.93, 0.17], "size": [0.055, 0.065, 0.04], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "helmet", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 1.02, 0.0], "size": [0.42, 0.26, 0.40], "mat": "armor" },
+    { "id": "visor_rim", "shape": "box", "bone": "head", "pos": [0.0, 0.99, 0.18], "size": [0.34, 0.05, 0.09], "mat": "dark_metal", "outline": "silhouette_only" },
+    { "id": "crest_base", "shape": "box", "bone": "head", "pos": [0.0, 1.16, 0.0], "size": [0.08, 0.10, 0.28], "mat": "gold", "outline": "silhouette_only" },
+    { "id": "crest_plume", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 1.24, -0.02], "size": [0.10, 0.16, 0.36], "mat": "crest" },
+    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.12, 0.21, 0.0], "size": [0.14, 0.34, 0.14], "mat": "dark_metal", "mirror_x": true },
+    { "id": "boot", "shape": "rounded_box", "bone": "leg_l", "pos": [0.12, 0.07, 0.05], "size": [0.14, 0.10, 0.20], "mat": "leather", "mirror_x": true },
+    { "id": "shield", "shape": "prism", "bone": "arm_l", "pos": [0.36, 0.50, 0.10], "rot": [90.0, 0.0, -10.0], "size": [0.22, 0.06, 0.32], "mat": "tunic" },
+    { "id": "shield_boss", "shape": "sphere", "bone": "arm_l", "pos": [0.37, 0.50, 0.14], "size": [0.08, 0.08, 0.05], "mat": "gold", "outline": "none" },
+    { "id": "spear_shaft", "shape": "cylinder", "bone": "weapon", "pos": [-0.32, 0.66, 0.10], "rot": [10.0, 0.0, 0.0], "size": [0.05, 0.96, 0.05], "mat": "wood" },
+    { "id": "spear_tip", "shape": "cone", "bone": "weapon", "pos": [-0.32, 1.20, 0.19], "rot": [10.0, 0.0, 0.0], "size": [0.10, 0.22, 0.06], "mat": "armor" }
+  ]
+}

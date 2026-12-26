@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "alchemist",
+  "archetype": "biped",
+  "seed": 1104,
+  "palette_groups": {
+    "robe": "#493259",
+    "trim": "#d6a947",
+    "skin": "#e8c5a8",
+    "leather": "#5e3c2c",
+    "glass": "#a8d8e6",
+    "potion": "#36e38a",
+    "goggle": "#ffd166",
+    "hair": "#3a2e3f",
+    "cork": "#9c7248"
+  },
+  "parts": [
+    { "id": "robe_skirt", "shape": "cone", "bone": "torso", "pos": [0.0, 0.34, 0.0], "size": [0.50, 0.54, 0.42], "mat": "robe" },
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.58, 0.0], "size": [0.38, 0.42, 0.30], "mat": "robe" },
+    { "id": "scarf", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.76, 0.02], "size": [0.36, 0.10, 0.32], "mat": "trim", "outline": "silhouette_only" },
+    { "id": "belt", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.42, 0.0], "size": [0.40, 0.08, 0.32], "mat": "leather" },
+    { "id": "belt_vial", "shape": "capsule", "bone": "torso", "pos": [0.14, 0.40, 0.16], "size": [0.06, 0.12, 0.06], "mat": "potion", "outline": "none", "emissive": true },
+    { "id": "pouch", "shape": "rounded_box", "bone": "torso", "pos": [-0.14, 0.39, 0.15], "size": [0.10, 0.10, 0.08], "mat": "leather", "outline": "silhouette_only" },
+    { "id": "backpack", "shape": "rounded_box", "bone": "torso", "pos": [0.0, 0.58, -0.20], "size": [0.28, 0.30, 0.16], "mat": "leather" },
+    { "id": "pack_vial", "shape": "cylinder", "bone": "torso", "pos": [0.08, 0.76, -0.20], "size": [0.07, 0.12, 0.07], "mat": "potion", "outline": "none", "emissive": true },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.26, 0.58, 0.02], "rot": [0.0, 0.0, 14.0], "size": [0.12, 0.30, 0.12], "mat": "robe", "mirror_x": true },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.29, 0.44, 0.04], "size": [0.10, 0.10, 0.10], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.36, 0.34, 0.34], "mat": "skin" },
+    { "id": "goggle_rim", "shape": "cylinder", "bone": "head", "pos": [0.08, 0.96, 0.16], "rot": [90.0, 0.0, 0.0], "size": [0.12, 0.05, 0.12], "mat": "leather", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "goggle_lens", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.96, 0.19], "size": [0.085, 0.085, 0.04], "mat": "goggle", "mirror_x": true, "outline": "none", "emissive": true },
+    { "id": "hair", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 1.00, -0.06], "size": [0.36, 0.24, 0.28], "mat": "hair" },
+    { "id": "hat_brim", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.08, 0.0], "size": [0.54, 0.05, 0.48], "mat": "leather" },
+    { "id": "hat_top", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.18, -0.01], "size": [0.34, 0.18, 0.34], "mat": "robe" },
+    { "id": "hat_band", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.12, -0.01], "size": [0.36, 0.05, 0.36], "mat": "trim", "outline": "silhouette_only" },
+    { "id": "boot", "shape": "rounded_box", "bone": "leg_l", "pos": [0.11, 0.07, 0.05], "size": [0.13, 0.10, 0.18], "mat": "leather", "mirror_x": true },
+    { "id": "flask_bulb", "shape": "sphere", "bone": "weapon", "pos": [-0.32, 0.46, 0.16], "size": [0.17, 0.17, 0.17], "mat": "potion", "outline": "none", "emissive": true },
+    { "id": "flask_neck", "shape": "cylinder", "bone": "weapon", "pos": [-0.32, 0.56, 0.16], "size": [0.07, 0.09, 0.07], "mat": "glass" },
+    { "id": "flask_cork", "shape": "cylinder", "bone": "weapon", "pos": [-0.32, 0.62, 0.16], "size": [0.06, 0.05, 0.06], "mat": "cork", "outline": "none" }
+  ]
+}

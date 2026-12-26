@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "elder_mage",
+  "archetype": "biped",
+  "seed": 1108,
+  "palette_groups": {
+    "robe": "#2a3b6e",
+    "trim": "#e6bc55",
+    "skin": "#e8c4a7",
+    "beard": "#ebeef5",
+    "hat": "#1f2c54",
+    "wood": "#66432a",
+    "crystal": "#4ce0ff",
+    "eye": "#7ae8ff"
+  },
+  "parts": [
+    { "id": "robe_skirt", "shape": "cone", "bone": "torso", "pos": [0.0, 0.34, 0.0], "size": [0.52, 0.56, 0.44], "mat": "robe" },
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.58, 0.0], "size": [0.40, 0.42, 0.32], "mat": "robe" },
+    { "id": "stole", "shape": "box", "bone": "torso", "pos": [0.0, 0.48, 0.16], "size": [0.12, 0.48, 0.06], "mat": "trim", "outline": "silhouette_only" },
+    { "id": "mantle", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.74, 0.0], "size": [0.46, 0.12, 0.38], "mat": "hat" },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.27, 0.58, 0.02], "rot": [0.0, 0.0, 14.0], "size": [0.14, 0.30, 0.14], "mat": "robe", "mirror_x": true },
+    { "id": "cuff", "shape": "cylinder", "bone": "arm_l", "pos": [0.30, 0.46, 0.04], "size": [0.15, 0.06, 0.15], "mat": "trim", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.31, 0.41, 0.05], "size": [0.10, 0.10, 0.10], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.35, 0.33, 0.33], "mat": "skin" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.95, 0.17], "size": [0.06, 0.06, 0.04], "mat": "eye", "mirror_x": true, "outline": "none", "emissive": true },
+    { "id": "brow", "shape": "box", "bone": "head", "pos": [0.08, 1.00, 0.17], "rot": [0.0, 0.0, -12.0], "size": [0.10, 0.04, 0.05], "mat": "beard", "mirror_x": true, "outline": "none" },
+    { "id": "beard_top", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 0.78, 0.12], "size": [0.30, 0.24, 0.18], "mat": "beard" },
+    { "id": "beard_tip", "shape": "cone", "bone": "head", "pos": [0.0, 0.62, 0.16], "rot": [180.0, 0.0, 0.0], "size": [0.18, 0.26, 0.14], "mat": "beard" },
+    { "id": "hat_brim", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.07, 0.0], "size": [0.62, 0.05, 0.56], "mat": "hat" },
+    { "id": "hat_band", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.11, 0.0], "size": [0.34, 0.06, 0.34], "mat": "trim", "outline": "silhouette_only" },
+    { "id": "hat_cone", "shape": "cone", "bone": "head", "pos": [0.0, 1.30, -0.04], "rot": [-12.0, 0.0, 0.0], "size": [0.32, 0.42, 0.32], "mat": "hat" },
+    { "id": "shoe", "shape": "rounded_box", "bone": "leg_l", "pos": [0.11, 0.06, 0.05], "size": [0.12, 0.09, 0.18], "mat": "wood", "mirror_x": true },
+    { "id": "staff_shaft", "shape": "cylinder", "bone": "weapon", "pos": [-0.34, 0.58, 0.12], "rot": [8.0, 0.0, 0.0], "size": [0.055, 0.90, 0.055], "mat": "wood" },
+    { "id": "staff_ring", "shape": "torus", "bone": "weapon", "pos": [-0.34, 1.04, 0.18], "size": [0.16, 0.16, 0.06], "mat": "trim" },
+    { "id": "staff_gem", "shape": "sphere", "bone": "weapon", "pos": [-0.34, 1.06, 0.18], "size": [0.11, 0.14, 0.11], "mat": "crystal", "outline": "none", "emissive": true }
+  ]
+}

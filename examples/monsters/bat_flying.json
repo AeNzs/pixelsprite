@@ -5,19 +5,32 @@
   "seed": 303,
   "palette_groups": {
     "fur": "#4b3869",
+    "chest": "#6c5291",
     "wing": "#7a5195",
+    "wing_bone": "#3b2c52",
     "ear": "#c77dbb",
     "eye": "#ff4d6d",
-    "fang": "#f7f3e8"
+    "fang": "#f7f3e8",
+    "claw": "#d8cfe3"
   },
   "parts": [
-    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.42, 0.0], "size": [0.34, 0.42, 0.30], "mat": "fur" },
-    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.68, 0.04], "size": [0.34, 0.30, 0.30], "mat": "fur" },
-    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.09, 0.70, 0.18], "size": [0.08, 0.08, 0.05], "mat": "eye", "mirror_x": true, "outline": "none" },
-    { "id": "ear", "shape": "cone", "bone": "horn", "pos": [0.12, 0.89, 0.02], "rot": [0.0, 0.0, -18.0], "size": [0.11, 0.22, 0.09], "mat": "ear", "mirror_x": true },
-    { "id": "fang", "shape": "cone", "bone": "head", "pos": [0.05, 0.58, 0.18], "rot": [180.0, 0.0, 0.0], "size": [0.04, 0.07, 0.04], "mat": "fang", "mirror_x": true, "outline": "none" },
-    { "id": "wing_arm", "shape": "prism", "bone": "wing_l", "pos": [0.38, 0.52, -0.02], "rot": [0.0, 0.0, -15.0], "size": [0.46, 0.32, 0.08], "mat": "wing", "mirror_x": true },
-    { "id": "foot", "shape": "capsule", "bone": "leg_l", "pos": [0.08, 0.18, 0.0], "size": [0.08, 0.16, 0.08], "mat": "fur", "mirror_x": true },
-    { "id": "tail", "shape": "cone", "bone": "tail", "pos": [0.0, 0.26, -0.16], "rot": [-75.0, 0.0, 0.0], "size": [0.08, 0.18, 0.08], "mat": "fur" }
+    { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.44, 0.0], "size": [0.34, 0.40, 0.28], "mat": "fur" },
+    { "id": "chest_tuft", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.42, 0.11], "size": [0.22, 0.24, 0.12], "mat": "chest", "outline": "silhouette_only" },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.67, 0.04], "size": [0.34, 0.30, 0.30], "mat": "fur" },
+    { "id": "cheek", "shape": "ellipsoid", "bone": "head", "pos": [0.13, 0.63, 0.10], "size": [0.12, 0.09, 0.12], "mat": "fur", "mirror_x": true, "outline": "silhouette_only" },
+    { "id": "snout", "shape": "rounded_box", "bone": "head", "pos": [0.0, 0.63, 0.18], "size": [0.12, 0.07, 0.08], "mat": "wing_bone", "outline": "silhouette_only" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.09, 0.70, 0.18], "size": [0.08, 0.08, 0.05], "mat": "eye", "mirror_x": true, "outline": "none", "emissive": true },
+    { "id": "ear_outer", "shape": "cone", "bone": "horn", "pos": [0.12, 0.87, 0.02], "rot": [0.0, 0.0, -18.0], "size": [0.12, 0.24, 0.10], "mat": "fur", "mirror_x": true },
+    { "id": "ear_inner", "shape": "cone", "bone": "horn", "pos": [0.12, 0.85, 0.06], "rot": [0.0, 0.0, -18.0], "size": [0.07, 0.16, 0.04], "mat": "ear", "mirror_x": true, "outline": "none" },
+    { "id": "fang", "shape": "cone", "bone": "head", "pos": [0.04, 0.59, 0.20], "rot": [180.0, 0.0, 0.0], "size": [0.035, 0.065, 0.035], "mat": "fang", "mirror_x": true, "outline": "none" },
+    { "id": "wing_shoulder", "shape": "sphere", "bone": "wing_l", "pos": [0.14, 0.50, -0.01], "size": [0.16, 0.14, 0.14], "mat": "fur", "mirror_x": true },
+    { "id": "wing_arm", "shape": "capsule", "bone": "wing_l", "pos": [0.27, 0.57, -0.02], "rot": [0.0, 0.0, -68.0], "size": [0.07, 0.34, 0.07], "mat": "wing_bone", "mirror_x": true },
+    { "id": "wing_tip_bone", "shape": "capsule", "bone": "wing_l", "pos": [0.47, 0.56, -0.02], "rot": [0.0, 0.0, 58.0], "size": [0.06, 0.26, 0.06], "mat": "wing_bone", "mirror_x": true },
+    { "id": "wing_mem_inner", "shape": "prism", "bone": "wing_l", "pos": [0.24, 0.47, -0.03], "rot": [0.0, 0.0, -12.0], "size": [0.28, 0.26, 0.06], "mat": "wing", "mirror_x": true },
+    { "id": "wing_mem_outer", "shape": "prism", "bone": "wing_l", "pos": [0.44, 0.48, -0.03], "rot": [0.0, 0.0, 14.0], "size": [0.26, 0.24, 0.055], "mat": "wing", "mirror_x": true },
+    { "id": "wing_claw", "shape": "cone", "bone": "wing_l", "pos": [0.40, 0.66, 0.01], "rot": [0.0, 0.0, -15.0], "size": [0.045, 0.09, 0.045], "mat": "claw", "mirror_x": true, "outline": "none" },
+    { "id": "foot", "shape": "capsule", "bone": "leg_l", "pos": [0.08, 0.20, 0.0], "size": [0.08, 0.16, 0.08], "mat": "fur", "mirror_x": true },
+    { "id": "claw", "shape": "cone", "bone": "leg_l", "pos": [0.08, 0.12, 0.04], "rot": [75.0, 0.0, 0.0], "size": [0.045, 0.07, 0.045], "mat": "claw", "mirror_x": true, "outline": "none" },
+    { "id": "tail", "shape": "cone", "bone": "tail", "pos": [0.0, 0.28, -0.15], "rot": [-72.0, 0.0, 0.0], "size": [0.09, 0.18, 0.09], "mat": "fur" }
   ]
 }

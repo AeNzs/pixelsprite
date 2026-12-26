@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "bard",
+  "archetype": "biped",
+  "seed": 1107,
+  "palette_groups": {
+    "vest": "#b83546",
+    "cream": "#f2ead8",
+    "cape": "#2e4b78",
+    "gold": "#edb94c",
+    "skin": "#f0c7a8",
+    "hair": "#9c5e2c",
+    "wood": "#a86b32",
+    "feather": "#fff5d6",
+    "eye": "#202430"
+  },
+  "parts": [
+    { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.55, 0.0], "size": [0.40, 0.46, 0.30], "mat": "vest" },
+    { "id": "shirt_front", "shape": "box", "bone": "torso", "pos": [0.0, 0.56, 0.13], "size": [0.16, 0.34, 0.06], "mat": "cream", "outline": "silhouette_only" },
+    { "id": "belt", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.39, 0.0], "size": [0.40, 0.07, 0.30], "mat": "gold" },
+    { "id": "cape", "shape": "prism", "bone": "torso", "pos": [0.0, 0.52, -0.17], "rot": [12.0, 0.0, 0.0], "size": [0.44, 0.48, 0.10], "mat": "cape" },
+    { "id": "shoulder", "shape": "sphere", "bone": "arm_l", "pos": [0.22, 0.71, 0.0], "size": [0.15, 0.14, 0.15], "mat": "cream", "mirror_x": true },
+    { "id": "arm", "shape": "capsule", "bone": "arm_l", "pos": [0.26, 0.56, 0.02], "rot": [0.0, 0.0, 12.0], "size": [0.11, 0.28, 0.11], "mat": "cream", "mirror_x": true },
+    { "id": "hand", "shape": "sphere", "bone": "arm_l", "pos": [0.28, 0.42, 0.04], "size": [0.10, 0.10, 0.10], "mat": "skin", "mirror_x": true },
+    { "id": "head", "shape": "sphere", "bone": "head", "pos": [0.0, 0.94, 0.02], "size": [0.35, 0.33, 0.33], "mat": "skin" },
+    { "id": "hair", "shape": "ellipsoid", "bone": "head", "pos": [0.0, 0.96, -0.07], "size": [0.35, 0.26, 0.24], "mat": "hair" },
+    { "id": "eye", "shape": "sphere", "bone": "eye", "pos": [0.08, 0.95, 0.17], "size": [0.055, 0.06, 0.04], "mat": "eye", "mirror_x": true, "outline": "none" },
+    { "id": "hat_base", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.07, 0.0], "rot": [0.0, 0.0, -14.0], "size": [0.42, 0.12, 0.38], "mat": "vest" },
+    { "id": "hat_top", "shape": "ellipsoid", "bone": "head", "pos": [0.04, 1.13, -0.01], "rot": [0.0, 0.0, -14.0], "size": [0.44, 0.12, 0.40], "mat": "vest" },
+    { "id": "feather", "shape": "cone", "bone": "head", "pos": [0.22, 1.24, -0.02], "rot": [-10.0, 0.0, -34.0], "size": [0.08, 0.30, 0.05], "mat": "feather" },
+    { "id": "leg", "shape": "capsule", "bone": "leg_l", "pos": [0.11, 0.21, 0.0], "size": [0.13, 0.34, 0.13], "mat": "cape", "mirror_x": true },
+    { "id": "boot", "shape": "rounded_box", "bone": "leg_l", "pos": [0.11, 0.07, 0.05], "size": [0.13, 0.09, 0.19], "mat": "hair", "mirror_x": true },
+    { "id": "lute_body", "shape": "ellipsoid", "bone": "weapon", "pos": [-0.28, 0.46, 0.18], "rot": [10.0, 18.0, 28.0], "size": [0.22, 0.26, 0.12], "mat": "wood" },
+    { "id": "lute_hole", "shape": "sphere", "bone": "weapon", "pos": [-0.28, 0.46, 0.23], "size": [0.08, 0.08, 0.04], "mat": "hair", "outline": "none" },
+    { "id": "lute_neck", "shape": "box", "bone": "weapon", "pos": [-0.38, 0.64, 0.22], "rot": [10.0, 18.0, 28.0], "size": [0.05, 0.30, 0.04], "mat": "cream" }
+  ]
+}
