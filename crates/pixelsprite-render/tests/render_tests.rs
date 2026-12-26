@@ -29,6 +29,7 @@ fn make_part(
         mirror_x,
         outline: OutlineMode::Full,
         pivot_override: None,
+        emissive: false,
     }
 }
 
@@ -121,8 +122,8 @@ fn biped_with_extreme_long_weapon() -> MonsterSpec {
         "giant_lance",
         ShapeKind::Box,
         BoneTag::Weapon,
-        [-0.36, 0.65, 2.2],
-        [0.14, 0.14, 4.4],
+        [-2.0, 0.65, 2.2],
+        [4.2, 0.14, 0.14],
         "horn",
         false,
     ));

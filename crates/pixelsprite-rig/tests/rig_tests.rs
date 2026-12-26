@@ -26,6 +26,7 @@ fn make_part(
         mirror_x,
         outline: Default::default(),
         pivot_override: None,
+        emissive: false,
     }
 }
 
@@ -462,6 +463,24 @@ fn blob_uses_volume_preserving_squash_stretch_and_flying_hovers_above_ground() {
     let fly_spec = minimal_spec_for_archetype(Archetype::Flying);
     let fly_mesh = build_monster_mesh(&fly_spec).expect("mesh");
     let fly_rig = build_rig(Archetype::Flying, &fly_mesh);
+    let wing_part = fly_mesh
+        .parts
+        .iter()
+        .find(|p| p.bone == BoneTag::WingL)
+        .expect("wing_l part");
+    let (w_min, w_max) = pixelsprite_mesh::aabb_of(&wing_part.vertices);
+    let w_mid_y = (w_min.y + w_max.y) * 0.5;
+    let wing_bone = fly_rig
+        .bones
+        .iter()
+        .find(|b| b.tag == BoneTag::WingL)
+        .expect("wing_l bone");
+    assert!(
+        (wing_bone.pivot.y - w_mid_y).abs() < 1e-4,
+        "wing pivot.y {} must match center height {w_mid_y}",
+        wing_bone.pivot.y
+    );
+
     for anim in [AnimationKind::Idle, AnimationKind::Walk] {
         for t in [0.0_f32, 0.25, 0.5, 0.75] {
             let pose = evaluate_pose(&fly_rig, anim, t);

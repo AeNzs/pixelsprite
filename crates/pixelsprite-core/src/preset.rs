@@ -32,13 +32,14 @@ pub struct RenderPreset {
     pub margin_top_px: u32,
     pub margin_side_px: u32,
     pub vary_seed: bool,
+    pub ground_shadow: bool,
 }
 
 impl Default for RenderPreset {
     fn default() -> Self {
         Self {
             sprite_size: 64,
-            camera_elevation_deg: 20.0,
+            camera_elevation_deg: 25.0,
             directions: default_directions_5(),
             animations: default_animations(),
             outline_style: OutlineStyle::TintedDark,
@@ -49,6 +50,7 @@ impl Default for RenderPreset {
             margin_top_px: 2,
             margin_side_px: 2,
             vary_seed: false,
+            ground_shadow: true,
         }
     }
 }

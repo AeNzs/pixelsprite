@@ -15,6 +15,7 @@ pub struct GBuffer {
     pub material_id: Vec<u16>,
     pub part_id: Vec<u16>,
     pub outline_mode: Vec<OutlineMode>,
+    pub emissive: Vec<bool>,
     pub alpha: Vec<u8>,
 }
 
@@ -195,6 +196,7 @@ pub fn rasterize_pose(
         material_id: vec![0; len],
         part_id: vec![u16::MAX; len],
         outline_mode: vec![OutlineMode::None; len],
+        emissive: vec![false; len],
         alpha: vec![0; len],
     };
 
@@ -307,6 +309,7 @@ pub fn rasterize_pose(
                             gbuffer.material_id[idx] = part.material_id;
                             gbuffer.part_id[idx] = part.part_id;
                             gbuffer.outline_mode[idx] = part.outline;
+                            gbuffer.emissive[idx] = part.emissive;
                             gbuffer.alpha[idx] = 255;
                         }
                     }

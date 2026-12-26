@@ -129,6 +129,7 @@ fn compact_example_spec() -> MonsterSpec {
                 mirror_x: false,
                 outline: OutlineMode::Full,
                 pivot_override: None,
+                emissive: false,
             },
             PartSpec {
                 id: "head".to_string(),
@@ -141,6 +142,7 @@ fn compact_example_spec() -> MonsterSpec {
                 mirror_x: false,
                 outline: OutlineMode::Full,
                 pivot_override: None,
+                emissive: false,
             },
             PartSpec {
                 id: "eye".to_string(),
@@ -153,6 +155,7 @@ fn compact_example_spec() -> MonsterSpec {
                 mirror_x: true,
                 outline: OutlineMode::None,
                 pivot_override: None,
+                emissive: false,
             },
             PartSpec {
                 id: "horn".to_string(),
@@ -165,6 +168,7 @@ fn compact_example_spec() -> MonsterSpec {
                 mirror_x: true,
                 outline: OutlineMode::Full,
                 pivot_override: None,
+                emissive: false,
             },
             PartSpec {
                 id: "leg".to_string(),
@@ -177,6 +181,7 @@ fn compact_example_spec() -> MonsterSpec {
                 mirror_x: true,
                 outline: OutlineMode::Full,
                 pivot_override: None,
+                emissive: false,
             },
         ],
     }

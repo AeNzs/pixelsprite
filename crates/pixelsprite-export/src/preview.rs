@@ -80,6 +80,24 @@ pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) ->
     overflow: auto;
     padding: 16px;
   }}
+  .stage.bg-check {{
+    background:
+      linear-gradient(45deg, #1b1f29 25%, transparent 25%),
+      linear-gradient(-45deg, #1b1f29 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1b1f29 75%),
+      linear-gradient(-45deg, transparent 75%, #1b1f29 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }}
+  .stage.bg-dark {{
+    background: radial-gradient(circle at 50% 62%, #232a3b 0%, #11151d 75%);
+  }}
+  .stage.bg-forest {{
+    background: linear-gradient(180deg, #2d4331 0%, #3d5a3b 62%, #2b3f29 100%);
+  }}
+  .stage.bg-snow {{
+    background: linear-gradient(180deg, #8aa0b8 0%, #c8d6e5 62%, #9eb3c9 100%);
+  }}
   canvas {{
     image-rendering: pixelated;
     image-rendering: crisp-edges;
@@ -110,6 +128,12 @@ pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) ->
     <div class="controls">
       <label>Anim <select id="animSelect"></select></label>
       <label>Dir <select id="dirSelect"></select></label>
+      <label>Latar <select id="bgSelect">
+        <option value="bg-check">Checkerboard</option>
+        <option value="bg-dark">Gelap</option>
+        <option value="bg-forest">Hutan</option>
+        <option value="bg-snow">Salju</option>
+      </select></label>
       <button id="playBtn" type="button">Pause</button>
       <button id="prevBtn" type="button">Prev</button>
       <button id="nextBtn" type="button">Next</button>
@@ -121,7 +145,7 @@ pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) ->
       <span id="frameInfo" style="margin-left:auto;color:var(--muted);"></span>
     </div>
   </div>
-  <div class="card stage">
+  <div id="stage" class="card stage bg-check">
     <canvas id="canvas"></canvas>
   </div>
   <div class="card">
@@ -139,6 +163,8 @@ const VALIDATION = {val_escaped};
 const titleEl = document.getElementById("title");
 const animSelect = document.getElementById("animSelect");
 const dirSelect = document.getElementById("dirSelect");
+const bgSelect = document.getElementById("bgSelect");
+const stageEl = document.getElementById("stage");
 const playBtn = document.getElementById("playBtn");
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
@@ -170,6 +196,12 @@ for (const d of METADATA.directions) {{
   opt.textContent = d.name + " (" + d.yaw_deg + "°)";
   dirSelect.appendChild(opt);
 }}
+if (METADATA.directions.some((d) => d.name === "front_diag")) {{
+  dirSelect.value = "front_diag";
+}}
+bgSelect.addEventListener("change", () => {{
+  stageEl.className = "card stage " + bgSelect.value;
+}});
 
 let zoom = 4;
 let playing = true;

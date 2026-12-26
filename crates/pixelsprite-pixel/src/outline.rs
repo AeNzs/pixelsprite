@@ -4,8 +4,8 @@ use pixelsprite_render::GBuffer;
 use crate::shading::shade_gbuffer;
 
 const NEIGHBORS_4: [(i32, i32); 4] = [(0, -1), (-1, 0), (1, 0), (0, 1)];
-const INTERIOR_DEPTH_THRESHOLD: f32 = 0.12;
-const INTERIOR_NORMAL_DOT_THRESHOLD: f32 = 0.5;
+const INTERIOR_DEPTH_THRESHOLD: f32 = 0.18;
+const INTERIOR_NORMAL_DOT_THRESHOLD: f32 = 0.35;
 
 fn outline_color(base_rgb: [u8; 3], preset: &RenderPreset) -> [u8; 3] {
     match preset.outline_style {
@@ -75,7 +75,7 @@ pub fn shade_and_outline(gbuffer: &GBuffer, preset: &RenderPreset) -> Vec<[u8; 4
             } else {
                 // Interior outline only on OutlineMode::Full pixels
                 let allow_interior = match gbuffer.outline_mode[idx] {
-                    OutlineMode::Full => true,
+                    OutlineMode::Full => !gbuffer.emissive.get(idx).copied().unwrap_or(false),
                     OutlineMode::SilhouetteOnly | OutlineMode::None => false,
                 };
                 if !allow_interior {

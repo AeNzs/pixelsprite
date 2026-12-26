@@ -44,6 +44,7 @@ fn make_part(
         mirror_x,
         outline: OutlineMode::Full,
         pivot_override: None,
+        emissive: false,
     }
 }
 

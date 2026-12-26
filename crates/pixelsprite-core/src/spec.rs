@@ -170,4 +170,6 @@ pub struct PartSpec {
     pub outline: OutlineMode,
     #[serde(default)]
     pub pivot_override: Option<[f32; 3]>,
+    #[serde(default)]
+    pub emissive: bool,
 }

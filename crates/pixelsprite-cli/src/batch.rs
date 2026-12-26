@@ -269,6 +269,99 @@ fn process_one_file(
     }
 }
 
+fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(char::from(TABLE[((n >> 18) & 0x3f) as usize]));
+        out.push(char::from(TABLE[((n >> 12) & 0x3f) as usize]));
+        if chunk.len() > 1 {
+            out.push(char::from(TABLE[((n >> 6) & 0x3f) as usize]));
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(char::from(TABLE[(n & 0x3f) as usize]));
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+fn load_page_data_uri(asset_dir: &Path, page: &serde_json::Value) -> Option<String> {
+    if let Some(webp_name) = page.get("webp").and_then(|v| v.as_str()) {
+        if let Ok(bytes) = fs::read(asset_dir.join(webp_name)) {
+            return Some(format!("data:image/webp;base64,{}", encode_base64(&bytes)));
+        }
+    }
+    if let Some(png_name) = page.get("png").and_then(|v| v.as_str()) {
+        if let Ok(bytes) = fs::read(asset_dir.join(png_name)) {
+            return Some(format!("data:image/png;base64,{}", encode_base64(&bytes)));
+        }
+    }
+    None
+}
+
+fn collect_gallery_metadata(
+    out_dir: &Path,
+    entries: &[BatchEntry],
+) -> std::collections::BTreeMap<String, serde_json::Value> {
+    let valid_count = entries
+        .iter()
+        .filter(|e| matches!(e.status, BatchStatus::Succeeded | BatchStatus::Skipped))
+        .count();
+    let inline_assets = valid_count <= 40;
+
+    let mut map = std::collections::BTreeMap::new();
+    for entry in entries {
+        if !matches!(entry.status, BatchStatus::Succeeded | BatchStatus::Skipped) {
+            continue;
+        }
+        let asset_dir = out_dir.join(&entry.id);
+        let meta_path = asset_dir.join("metadata.json");
+        let Ok(raw) = fs::read_to_string(&meta_path) else {
+            continue;
+        };
+        let Ok(full) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let mut atlas_pages = full["atlas_pages"].clone();
+        if inline_assets {
+            if let Some(pages_arr) = atlas_pages.as_array_mut() {
+                for page in pages_arr.iter_mut() {
+                    if let Some(uri) = load_page_data_uri(&asset_dir, page) {
+                        if let Some(obj) = page.as_object_mut() {
+                            obj.insert("data_uri".to_string(), serde_json::Value::String(uri));
+                        }
+                    }
+                }
+            }
+        }
+        let compact = serde_json::json!({
+            "sprite_size": full["sprite_size"],
+            "atlas_pages": atlas_pages,
+            "animations": full["animations"],
+            "directions": full["directions"],
+            "frames": full["frames"],
+        });
+        map.insert(entry.id.clone(), compact);
+    }
+    map
+}
+
 pub(crate) fn run_batch(
     input_dir: &Path,
     out_dir: &Path,
@@ -349,7 +442,8 @@ pub(crate) fn run_batch(
         serde_json::to_string_pretty(&report).context("failed to serialize batch_report.json")?;
     write_file_atomic(&out_dir.join("batch_report.json"), report_json.as_bytes())?;
 
-    let gallery_html = render_gallery_html(&report);
+    let gallery_meta = collect_gallery_metadata(out_dir, &report.entries);
+    let gallery_html = render_gallery_html(&report, &gallery_meta);
     write_file_atomic(&out_dir.join("index.html"), gallery_html.as_bytes())?;
 
     if any_cancelled {

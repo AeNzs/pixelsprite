@@ -24,6 +24,7 @@ fn spec_with_single_part(shape: ShapeKind, bone: BoneTag, mirror_x: bool) -> Mon
             mirror_x,
             outline: OutlineMode::Full,
             pivot_override: None,
+            emissive: false,
         }],
     }
 }

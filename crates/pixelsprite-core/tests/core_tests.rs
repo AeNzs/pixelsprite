@@ -24,6 +24,7 @@ fn minimal_valid_spec() -> MonsterSpec {
                 mirror_x: false,
                 outline: OutlineMode::Full,
                 pivot_override: None,
+                emissive: false,
             },
             PartSpec {
                 id: "eye".to_string(),
@@ -36,6 +37,7 @@ fn minimal_valid_spec() -> MonsterSpec {
                 mirror_x: true,
                 outline: OutlineMode::None,
                 pivot_override: None,
+                emissive: false,
             },
         ],
     }
@@ -200,7 +202,7 @@ fn default_preset_produces_105_frames_and_deterministic_hashes() {
     let preset = RenderPreset::default();
     assert!(validate_preset(&preset).is_ok());
     assert_eq!(preset.sprite_size, 64);
-    assert_eq!(preset.camera_elevation_deg, 20.0);
+    assert_eq!(preset.camera_elevation_deg, 25.0);
     assert_eq!(preset.directions.len(), 5);
     assert_eq!(preset.animations.len(), 6);
     assert_eq!(preset.max_opaque_colors, 63);

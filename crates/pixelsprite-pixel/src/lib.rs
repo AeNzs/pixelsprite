@@ -1,6 +1,7 @@
 pub mod outline;
 pub mod palette;
 pub mod shading;
+pub mod shadow;
 
 use pixelsprite_core::{AnimationKind, DirectionSpec, RenderPreset};
 use pixelsprite_render::RenderedFrame;
@@ -21,13 +22,19 @@ pub struct PixelFrame {
 pub fn process_frames(rendered: &[RenderedFrame], preset: &RenderPreset) -> QuantizedSpriteSet {
     let pixel_frames: Vec<PixelFrame> = rendered
         .iter()
-        .map(|frame| PixelFrame {
-            animation: frame.animation,
-            direction: frame.direction.clone(),
-            frame_index: frame.frame_index,
-            width: frame.gbuffer.width,
-            height: frame.gbuffer.height,
-            rgba: shade_and_outline(&frame.gbuffer, preset),
+        .map(|frame| {
+            let mut rgba = shade_and_outline(&frame.gbuffer, preset);
+            if preset.ground_shadow {
+                shadow::apply_ground_shadow(&mut rgba, &frame.gbuffer);
+            }
+            PixelFrame {
+                animation: frame.animation,
+                direction: frame.direction.clone(),
+                frame_index: frame.frame_index,
+                width: frame.gbuffer.width,
+                height: frame.gbuffer.height,
+                rgba,
+            }
         })
         .collect();
 

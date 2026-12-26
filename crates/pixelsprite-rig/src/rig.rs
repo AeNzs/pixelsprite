@@ -127,7 +127,7 @@ fn compute_bone_pivot(tag: BoneTag, parts: &[&PartMesh], torso_center: Vec3) -> 
         BoneTag::ArmL | BoneTag::ArmR => Vec3::new(c.x, max.y, c.z),
         BoneTag::WingL | BoneTag::WingR => {
             let inner_x = 0.0_f32.clamp(min.x, max.x);
-            Vec3::new(inner_x, max.y, c.z)
+            Vec3::new(inner_x, c.y, c.z)
         }
         BoneTag::LegL | BoneTag::LegR => Vec3::new(c.x, max.y, c.z),
         BoneTag::Tail => {

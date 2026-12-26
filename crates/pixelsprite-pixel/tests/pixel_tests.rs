@@ -30,6 +30,7 @@ fn make_part(
         mirror_x,
         outline: OutlineMode::Full,
         pivot_override: None,
+        emissive: false,
     }
 }
 
@@ -107,6 +108,7 @@ fn solid_quad_gbuffer(
         material_id: vec![0; len],
         part_id: vec![u16::MAX; len],
         outline_mode: vec![OutlineMode::None; len],
+        emissive: vec![false; len],
         alpha: vec![0; len],
     };
     let n = Vec3::new(-0.3, 0.5, 0.8).normalize();
@@ -286,4 +288,46 @@ fn single_dark_ink_produces_exact_ink_color_on_silhouette() {
     }
     // Corner (2, 2) is only diagonally adjacent, so it remains transparent
     assert_eq!(out[(2 * 12 + 2) as usize], [0, 0, 0, 0]);
+}
+
+#[test]
+fn emissive_pixels_stay_bright_even_when_facing_away_from_light() {
+    let mut g = solid_quad_gbuffer(10, 10, 3..=6, 3..=6, [220, 80, 100], OutlineMode::None);
+    for y in 3..=6 {
+        for x in 3..=6 {
+            let idx = (y * 10 + x) as usize;
+            g.normal[idx] = Vec3::new(0.8, -0.8, -0.2).normalize();
+            g.emissive[idx] = true;
+        }
+    }
+    let out = shade_and_outline(&g, &RenderPreset::default());
+    let p = out[(4 * 10 + 4) as usize];
+    assert!(
+        p[0] >= 220 && p[1] >= 80 && p[2] >= 100,
+        "emissive darkened: {p:?}"
+    );
+}
+
+#[test]
+fn ground_shadow_draws_under_sprite_within_safe_bounds_without_touching_opaque() {
+    let spec = small_spec_with_3_materials();
+    let preset = RenderPreset {
+        ground_shadow: true,
+        ..RenderPreset::default()
+    };
+    let mesh = build_monster_mesh(&spec).expect("mesh");
+    let rig = build_rig(spec.archetype, &mesh);
+    let (_framing, rendered) = render_all_frames(&mesh, &rig, &preset);
+    let set = process_frames(&rendered, &preset);
+    let f = &set.frames[0];
+    let shadow = [22, 24, 38, 255];
+    let shadow_count = f.rgba.iter().filter(|&&p| p == shadow).count();
+    assert!(shadow_count > 0, "expected visible ground contact shadow");
+    for y in 0..f.height {
+        for x in 0..f.width {
+            if f.rgba[(y * f.width + x) as usize] == shadow {
+                assert!(x >= 1 && x < f.width - 1 && y >= 1 && y < f.height - 1);
+            }
+        }
+    }
 }
