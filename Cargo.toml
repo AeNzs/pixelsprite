@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/pixelsprite-core",
     "crates/pixelsprite-mesh",
+    "crates/pixelsprite-rig",
 ]
 
 [workspace.package]
