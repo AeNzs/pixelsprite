@@ -1,0 +1,17 @@
+[package]
+name = "pixelsprite-export"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+image.workspace = true
+pixelsprite-core = { path = "../pixelsprite-core" }
+pixelsprite-pixel = { path = "../pixelsprite-pixel" }
+pixelsprite-render = { path = "../pixelsprite-render" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pixelsprite-mesh = { path = "../pixelsprite-mesh" }
+pixelsprite-rig = { path = "../pixelsprite-rig" }

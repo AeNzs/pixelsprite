@@ -6,6 +6,7 @@ members = [
     "crates/pixelsprite-rig",
     "crates/pixelsprite-render",
     "crates/pixelsprite-pixel",
+    "crates/pixelsprite-export",
 ]
 
 [workspace.package]
