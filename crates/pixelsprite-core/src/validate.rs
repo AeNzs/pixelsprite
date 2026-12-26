@@ -10,7 +10,7 @@ const WINDOWS_RESERVED_NAMES: [&str; 22] = [
 
 pub fn parse_hex_color(hex: &str) -> Result<[u8; 3], CoreError> {
     let bytes = hex.as_bytes();
-    if bytes.len() != 7 || bytes[0] != b'#' {
+    if bytes.len() != 7 || bytes[0] != b'#' || !bytes[1..].iter().all(u8::is_ascii_hexdigit) {
         return Err(CoreError::InvalidHexColor(hex.to_string()));
     }
     let r = u8::from_str_radix(&hex[1..3], 16)

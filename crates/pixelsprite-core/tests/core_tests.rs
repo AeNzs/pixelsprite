@@ -135,7 +135,9 @@ fn rejects_invalid_spec_fields() {
         Err(CoreError::EmptyPalette)
     ));
 
-    for bad_hex in ["", "#12345", "8a3b4f", "#gggggg", "#1234567"] {
+    for bad_hex in [
+        "", "#12345", "8a3b4f", "#gggggg", "#1234567", "#0é000", "#+a+b+c", "#-1-2-3",
+    ] {
         assert!(parse_hex_color(bad_hex).is_err(), "hex {bad_hex:?}");
         let mut spec = minimal_valid_spec();
         spec.palette_groups
