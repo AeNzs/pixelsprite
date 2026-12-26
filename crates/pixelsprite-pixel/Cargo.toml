@@ -1,0 +1,13 @@
+[package]
+name = "pixelsprite-pixel"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+pixelsprite-core = { path = "../pixelsprite-core" }
+pixelsprite-render = { path = "../pixelsprite-render" }
+
+[dev-dependencies]
+pixelsprite-mesh = { path = "../pixelsprite-mesh" }
+pixelsprite-rig = { path = "../pixelsprite-rig" }
