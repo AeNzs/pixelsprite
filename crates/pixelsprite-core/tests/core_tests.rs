@@ -12,6 +12,8 @@ fn minimal_valid_spec() -> MonsterSpec {
         archetype: Archetype::Biped,
         seed: 0,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![
             PartSpec {
                 id: "body".to_string(),
@@ -25,6 +27,8 @@ fn minimal_valid_spec() -> MonsterSpec {
                 outline: OutlineMode::Full,
                 pivot_override: None,
                 emissive: false,
+                taper: [1.0, 1.0],
+                bend: 0.0,
             },
             PartSpec {
                 id: "eye".to_string(),
@@ -38,6 +42,8 @@ fn minimal_valid_spec() -> MonsterSpec {
                 outline: OutlineMode::None,
                 pivot_override: None,
                 emissive: false,
+                taper: [1.0, 1.0],
+                bend: 0.0,
             },
         ],
     }
@@ -211,6 +217,8 @@ fn default_preset_produces_105_frames_and_deterministic_hashes() {
     assert_eq!(preset.margin_top_px, 2);
     assert_eq!(preset.margin_side_px, 2);
     assert!(!preset.vary_seed);
+    assert_eq!(preset.shading, ShadingMode::Toon3Dither);
+    assert_eq!(preset.supersample, 2);
 
     let total: u32 = preset.animations.iter().map(|a| a.frame_count).sum::<u32>()
         * preset.directions.len() as u32;
@@ -232,8 +240,12 @@ fn default_preset_produces_105_frames_and_deterministic_hashes() {
     let h1 = effective_hash(&spec, &preset, GENERATOR_VERSION).expect("hash");
     let h2 = effective_hash(&spec, &preset, GENERATOR_VERSION).expect("hash");
     let h3 = effective_hash(&spec, &preset, "0.2.0").expect("hash");
+    let h4 = effective_hash_with_rev(&spec, &preset, GENERATOR_VERSION, PIPELINE_REV + 1)
+        .expect("hash rev");
     assert_eq!(h1, h2);
     assert_ne!(h1, h3);
+    assert_ne!(h1, h4);
+    assert_eq!(blake3_hex(b"pixelsprite"), blake3_hex(b"pixelsprite"));
 }
 
 #[test]
@@ -291,6 +303,30 @@ fn validates_preset_constraints() {
         ..Default::default()
     };
     assert!(validate_preset(&bad_margin_v).is_err());
+
+    let bad_ss = RenderPreset {
+        supersample: 3,
+        ..Default::default()
+    };
+    assert!(validate_preset(&bad_ss).is_err());
+
+    let mut bad_mirror = minimal_valid_spec();
+    bad_mirror.parts[1].pos[0] = 0.0;
+    assert!(validate_spec(&bad_mirror).is_err());
+
+    let mut bad_taper = minimal_valid_spec();
+    bad_taper.parts[0].taper = [0.01, 1.0];
+    assert!(validate_spec(&bad_taper).is_err());
+
+    let mut bad_bend = minimal_valid_spec();
+    bad_bend.parts[0].bend = 200.0;
+    assert!(validate_spec(&bad_bend).is_err());
+
+    let mut bad_finish = minimal_valid_spec();
+    bad_finish
+        .material_finishes
+        .insert("nonexistent".to_string(), MaterialFinish::Metal);
+    assert!(validate_spec(&bad_finish).is_err());
 }
 
 #[test]
@@ -310,4 +346,35 @@ fn seed_variation_is_deterministic_and_preserves_valid_hex() {
     s2.seed = 100;
     let v3 = apply_seed_variation(&s2).expect("vary");
     assert_ne!(v1.palette_groups, v3.palette_groups);
+}
+
+#[test]
+fn sidescroller_preset_preserves_default_and_defines_11_anims() {
+    let base = RenderPreset::default();
+    assert_eq!(base.animations.len(), 6);
+    assert_eq!(base.directions.len(), 5);
+    assert!((base.camera_elevation_deg - 25.0).abs() < 1e-4);
+
+    let sc = RenderPreset::sidescroller();
+    assert!(validate_preset(&sc).is_ok());
+    assert_eq!(sc.directions.len(), 1);
+    assert_eq!(sc.directions[0].name, "side");
+    assert!((sc.directions[0].yaw_deg - 90.0).abs() < 1e-4);
+    assert!((sc.camera_elevation_deg - 8.0).abs() < 1e-4);
+    assert_eq!(sc.animations.len(), 11);
+    assert!(!sc.ground_shadow);
+
+    let kinds: Vec<AnimationKind> = sc.animations.iter().map(|a| a.kind).collect();
+    for expected in [
+        AnimationKind::Jump,
+        AnimationKind::Fall,
+        AnimationKind::DodgeRoll,
+        AnimationKind::GroundSlam,
+        AnimationKind::LedgeGrab,
+    ] {
+        assert!(kinds.contains(&expected), "missing {expected:?}");
+    }
+    assert_eq!(serde_json::to_string(&AnimationKind::DodgeRoll).unwrap(), "\"dodge_roll\"");
+    assert_eq!(serde_json::to_string(&AnimationKind::GroundSlam).unwrap(), "\"ground_slam\"");
+    assert_eq!(serde_json::to_string(&AnimationKind::LedgeGrab).unwrap(), "\"ledge_grab\"");
 }

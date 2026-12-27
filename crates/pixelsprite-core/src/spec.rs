@@ -6,6 +6,9 @@ use thiserror::Error;
 
 pub const SCHEMA_VERSION: u32 = 1;
 pub const GENERATOR_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Semantic revision of the render/export pipeline; bump when output semantics change
+/// so cached `--resume` renders from older pipeline behavior are invalidated.
+pub const PIPELINE_REV: u32 = 5;
 
 #[derive(Debug, Error)]
 pub enum CoreError {
@@ -131,6 +134,50 @@ pub enum OutlineStyle {
 }
 
 #[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ShadingMode {
+    #[default]
+    Toon3Dither,
+    Toon3,
+    Toon5,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum MaterialFinish {
+    #[default]
+    Matte,
+    Metal,
+    Glossy,
+}
+
+#[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
 )]
 #[serde(rename_all = "snake_case")]
@@ -141,6 +188,38 @@ pub enum AnimationKind {
     Hit,
     Death,
     Special,
+    Jump,
+    Fall,
+    DodgeRoll,
+    GroundSlam,
+    LedgeGrab,
+}
+
+fn default_taper() -> [f32; 2] {
+    [1.0, 1.0]
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MonsterEffectRef {
+    pub id: String,
+    pub trigger: AnimationKind,
+    pub preset: String,
+    #[serde(default)]
+    pub palette: Option<[String; 4]>,
+    #[serde(default)]
+    pub split: Option<f32>,
+    #[serde(default)]
+    pub cell: Option<u32>,
+    #[serde(default)]
+    pub frames: Option<u32>,
+    #[serde(default)]
+    pub fps: Option<u32>,
+    #[serde(default)]
+    pub scale: Option<f32>,
+    #[serde(default)]
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub outline: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -151,7 +230,11 @@ pub struct MonsterSpec {
     #[serde(default)]
     pub seed: u64,
     pub palette_groups: BTreeMap<String, String>,
+    #[serde(default)]
+    pub material_finishes: BTreeMap<String, MaterialFinish>,
     pub parts: Vec<PartSpec>,
+    #[serde(default)]
+    pub effects: Vec<MonsterEffectRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -172,4 +255,8 @@ pub struct PartSpec {
     pub pivot_override: Option<[f32; 3]>,
     #[serde(default)]
     pub emissive: bool,
+    #[serde(default = "default_taper")]
+    pub taper: [f32; 2],
+    #[serde(default)]
+    pub bend: f32,
 }
