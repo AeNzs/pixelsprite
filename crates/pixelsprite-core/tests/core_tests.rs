@@ -378,3 +378,118 @@ fn sidescroller_preset_preserves_default_and_defines_11_anims() {
     assert_eq!(serde_json::to_string(&AnimationKind::GroundSlam).unwrap(), "\"ground_slam\"");
     assert_eq!(serde_json::to_string(&AnimationKind::LedgeGrab).unwrap(), "\"ledge_grab\"");
 }
+
+fn minimal_valid_weapon() -> WeaponAttachmentSpec {
+    let mut palette_groups = BTreeMap::new();
+    palette_groups.insert("metal".to_string(), "#cfd8dc".to_string());
+    WeaponAttachmentSpec {
+        schema_version: SCHEMA_VERSION,
+        id: "iron_sword".to_string(),
+        palette_groups,
+        material_finishes: BTreeMap::new(),
+        parts: vec![PartSpec {
+            id: "blade".to_string(),
+            shape: ShapeKind::Box,
+            bone: BoneTag::Weapon,
+            pos: [0.0, 0.3, 0.0],
+            rot: [0.0, 0.0, 0.0],
+            size: [0.06, 0.45, 0.02],
+            mat: "metal".to_string(),
+            mirror_x: false,
+            outline: OutlineMode::Full,
+            pivot_override: None,
+            emissive: false,
+            taper: [1.0, 1.0],
+            bend: 0.0,
+        }],
+    }
+}
+
+#[test]
+fn merge_weapon_namespaces_materials_and_replaces_existing_weapon_parts() {
+    let mut base = minimal_valid_spec();
+    base.palette_groups
+        .insert("metal".to_string(), "#444444".to_string());
+    base.parts.push(PartSpec {
+        id: "old_club".to_string(),
+        shape: ShapeKind::Cylinder,
+        bone: BoneTag::Weapon,
+        pos: [0.2, 0.5, 0.0],
+        rot: [0.0, 0.0, 0.0],
+        size: [0.1, 0.4, 0.1],
+        mat: "metal".to_string(),
+        mirror_x: false,
+        outline: OutlineMode::Full,
+        pivot_override: None,
+        emissive: false,
+        taper: [1.0, 1.0],
+        bend: 0.0,
+    });
+
+    let mut weapon = minimal_valid_weapon();
+    weapon
+        .material_finishes
+        .insert("metal".to_string(), MaterialFinish::Metal);
+
+    let merged = merge_weapon_attachment(&base, &weapon).expect("merge succeeds");
+    assert_eq!(merged.id, format!("{}_{}", base.id, weapon.id));
+    assert_eq!(merged.palette_groups.get("metal").map(String::as_str), Some("#444444"));
+    assert_eq!(
+        merged.palette_groups.get("wpn__metal").map(String::as_str),
+        Some("#cfd8dc")
+    );
+    assert_eq!(
+        merged.material_finishes.get("wpn__metal").copied(),
+        Some(MaterialFinish::Metal)
+    );
+    assert!(!merged.parts.iter().any(|p| p.id == "old_club"));
+    let blade = merged
+        .parts
+        .iter()
+        .find(|p| p.id == "wpn__blade")
+        .expect("merged blade part");
+    assert_eq!(blade.mat, "wpn__metal");
+    assert_eq!(blade.bone, BoneTag::Weapon);
+    assert!(validate_spec(&merged).is_ok());
+}
+
+#[test]
+fn validate_weapon_rejects_non_weapon_bone() {
+    let mut weapon = minimal_valid_weapon();
+    weapon.parts[0].bone = BoneTag::ArmR;
+    assert!(matches!(
+        validate_weapon_spec(&weapon),
+        Err(CoreError::InvalidTransform(_))
+    ));
+}
+
+#[test]
+fn merge_weapon_rejects_combined_id_over_64_chars() {
+    let mut base = minimal_valid_spec();
+    base.id = "a".repeat(40);
+    let mut weapon = minimal_valid_weapon();
+    weapon.id = "b".repeat(30);
+    assert!(matches!(
+        merge_weapon_attachment(&base, &weapon),
+        Err(CoreError::InvalidAssetId(_))
+    ));
+}
+
+#[test]
+fn validate_weapon_rejects_empty_parts_and_bad_hex() {
+    let mut empty_parts = minimal_valid_weapon();
+    empty_parts.parts.clear();
+    assert!(matches!(
+        validate_weapon_spec(&empty_parts),
+        Err(CoreError::EmptyParts)
+    ));
+
+    let mut bad_hex = minimal_valid_weapon();
+    bad_hex
+        .palette_groups
+        .insert("metal".to_string(), "not-hex".to_string());
+    assert!(matches!(
+        validate_weapon_spec(&bad_hex),
+        Err(CoreError::InvalidHexColor(_))
+    ));
+}

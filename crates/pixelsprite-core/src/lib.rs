@@ -12,7 +12,10 @@ pub use preset::{
 };
 pub use spec::{
     AnimationKind, Archetype, BoneTag, CoreError, MaterialFinish, MonsterEffectRef, MonsterSpec,
-    OutlineMode, OutlineStyle, PartSpec, ShadingMode, ShapeKind, GENERATOR_VERSION, PIPELINE_REV,
-    SCHEMA_VERSION,
+    OutlineMode, OutlineStyle, PartSpec, ShadingMode, ShapeKind, WeaponAttachmentSpec,
+    GENERATOR_VERSION, PIPELINE_REV, SCHEMA_VERSION,
 };
-pub use validate::{parse_hex_color, validate_preset, validate_spec};
+pub use validate::{
+    merge_weapon_attachment, parse_hex_color, validate_preset, validate_spec,
+    validate_weapon_spec,
+};

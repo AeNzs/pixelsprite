@@ -260,3 +260,13 @@ pub struct PartSpec {
     #[serde(default)]
     pub bend: f32,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct WeaponAttachmentSpec {
+    pub schema_version: u32,
+    pub id: String,
+    pub palette_groups: BTreeMap<String, String>,
+    #[serde(default)]
+    pub material_finishes: BTreeMap<String, MaterialFinish>,
+    pub parts: Vec<PartSpec>,
+}
