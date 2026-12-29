@@ -1,0 +1,31 @@
+{
+  "name": "pixelsprite",
+  "version": "0.1.0",
+  "description": "Deterministic pure-Rust 3D-to-pixel-art spritesheet, 8-way VFX, and 16:9 platformer world generator",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AeNzs/pixelsprite.git"
+  },
+  "bin": {
+    "pixelsprite": "./bin/pixelsprite.js"
+  },
+  "files": [
+    "bin/pixelsprite.js",
+    "skills/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "pixel-art",
+    "spritesheet",
+    "gamedev",
+    "vfx",
+    "platformer",
+    "3d-to-2d",
+    "rust"
+  ]
+}

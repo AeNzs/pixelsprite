@@ -4,6 +4,20 @@ Pure-Rust, deterministic, headless 3D-to-pixel-art generator for monster/NPC spr
 
 Given a compact JSON blueprint (`MonsterSpec`), `pixelsprite` builds procedural 3D geometry (with optional `taper` and `bend` deformations and UV-seam normal welding), auto-rigs by bone tags across 4 body archetypes (`biped`, `quadruped`, `flying`, `blob`), rasterizes 2-pass orthographic frames (`25°` default elevation or `8°` side-scroller preset, `2×` supersampling with majority coverage) with locked global framing, applies camera-locked **Toon 3-color + Bayer 2×2 ordered dithering** (configurable `toon3-dither` / `toon3` / `toon5`), screen-space crease AO, per-material finishes (`matte` / `metal` / `glossy`), `emissive` protection, selective 1px outlines, anchored ground contact shadows, and a global `<= 64`-color palette, then atomically exports **8-bit Indexed PNG (`PLTE`+`tRNS`)** + lossless WebP spritesheets, metadata, validation reports (including silhouette connectivity checks), attached split-depth VFX, `preview.html`, and an interactive **Bestiarium** gallery.
 
+## Install
+
+```bash
+# Run via npm (after publishing) or directly from a tagged GitHub Release
+npx pixelsprite --help
+npx github:AeNzs/pixelsprite --help
+
+# Or install from source with Cargo
+cargo install --git https://github.com/AeNzs/pixelsprite pixelsprite-cli
+
+# Install the reusable agent skill
+npx skills add AeNzs/pixelsprite@pixelsprite -g -y
+```
+
 ## Build
 
 ```powershell

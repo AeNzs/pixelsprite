@@ -9,19 +9,17 @@ Pure-Rust headless pipeline turning declarative JSON specs into deterministic, p
 
 ## Binary Resolution
 
-1. Prefer `pixelsprite` on `PATH` if available.
-2. Otherwise invoke the built release binary directly:
-   ```text
-   c:\Users\User\OneDrive\Desktop\project\pixelsprite\target\release\pixelsprite.exe
+1. Prefer `pixelsprite` on `PATH` (or run via `npx pixelsprite ...` / `npx github:AeNzs/pixelsprite ...`).
+2. Inside the repository, invoke the local release build (`./target/release/pixelsprite` on Unix, `.\target\release\pixelsprite.exe` on Windows) or run `cargo build --release` from the repo root.
+3. To install globally from source without npm:
+   ```bash
+   cargo install --git https://github.com/AeNzs/pixelsprite pixelsprite-cli
    ```
-3. To rebuild the release binary (Windows requires stopping any running `serve` process first so `target/release/pixelsprite.exe` is unlocked):
+4. **Windows rebuild tip:** Stop any running `pixelsprite` (`serve`) process before running `cargo build --release` or `cargo clean` so `target/release/pixelsprite.exe` is unlocked, then restart `pixelsprite serve output --port 8080` if it was previously running:
    ```powershell
    Get-Process -Name pixelsprite -ErrorAction SilentlyContinue | Stop-Process -Force
-   cargo build --release --manifest-path c:\Users\User\OneDrive\Desktop\project\pixelsprite\Cargo.toml
+   cargo build --release
    ```
-   Run `cargo clean --manifest-path ...` before rebuilding only when performing a clean rebuild. After rebuilding, restart the gallery server (`c:\Users\User\OneDrive\Desktop\project\pixelsprite\target\release\pixelsprite.exe serve output --port 8080`) if it was previously running.
-
-> **Windows + OneDrive note:** On this workspace, `cargo`, `rustc`, `pixelsprite.exe`, and localhost probes typically require running outside the sandbox.
 
 ## CLI Quick Reference
 
