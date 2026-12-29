@@ -14,6 +14,10 @@
     "hair": "#3a2e3f",
     "cork": "#9c7248"
   },
+  "material_finishes": {
+    "trim": "metal",
+    "glass": "glossy"
+  },
   "parts": [
     { "id": "robe_skirt", "shape": "cone", "bone": "torso", "pos": [0.0, 0.34, 0.0], "size": [0.50, 0.54, 0.42], "mat": "robe" },
     { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.58, 0.0], "size": [0.38, 0.42, 0.30], "mat": "robe" },

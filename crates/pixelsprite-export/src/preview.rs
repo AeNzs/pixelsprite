@@ -1,10 +1,20 @@
+use std::collections::BTreeMap;
+
 fn escape_inline_json(json: &str) -> String {
     json.replace("</", "<\\/")
 }
 
-pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) -> String {
+pub(crate) fn render_preview_html(
+    metadata_json: &str,
+    validation_json: &str,
+    atlas_data_uris: &BTreeMap<u32, String>,
+    palette_data_uri: &str,
+) -> String {
     let meta_escaped = escape_inline_json(metadata_json);
     let val_escaped = escape_inline_json(validation_json);
+    let uris_json = serde_json::to_string(atlas_data_uris).unwrap_or_else(|_| "{}".to_string());
+    let uris_escaped = escape_inline_json(&uris_json);
+    let pal_escaped = escape_inline_json(palette_data_uri);
 
     format!(
         r#"<!DOCTYPE html>
@@ -151,7 +161,7 @@ pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) ->
   <div class="card">
     <div style="margin-bottom:10px;">
       <div style="margin-bottom:6px;font-size:13px;color:var(--muted);">Palette</div>
-      <img id="paletteImg" class="palette-img" src="palette.png" alt="palette">
+      <img id="paletteImg" class="palette-img" src="{pal_escaped}" alt="palette">
     </div>
     <div id="summary" class="meta-grid"></div>
   </div>
@@ -159,6 +169,7 @@ pub(crate) fn render_preview_html(metadata_json: &str, validation_json: &str) ->
 <script>
 const METADATA = {meta_escaped};
 const VALIDATION = {val_escaped};
+const ATLAS_DATA_URIS = {uris_escaped};
 
 const titleEl = document.getElementById("title");
 const animSelect = document.getElementById("animSelect");
@@ -179,8 +190,16 @@ const atlasPages = METADATA.atlas_pages || [];
 const pageImages = new Map();
 for (const pageInfo of atlasPages) {{
   const img = new Image();
-  img.src = pageInfo.png;
+  const dataUri = ATLAS_DATA_URIS[String(pageInfo.page)];
+  let triedFallback = false;
   img.onload = () => draw();
+  img.onerror = () => {{
+    if (!triedFallback && dataUri) {{
+      triedFallback = true;
+      img.src = pageInfo.png;
+    }}
+  }};
+  img.src = dataUri || pageInfo.png;
   pageImages.set(pageInfo.page, img);
 }}
 

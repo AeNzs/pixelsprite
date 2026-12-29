@@ -28,7 +28,7 @@
     { "id": "front_paw", "shape": "rounded_box", "bone": "leg_l", "pos": [0.14, 0.06, 0.24], "size": [0.12, 0.08, 0.15], "mat": "dark_fur", "mirror_x": true },
     { "id": "back_leg", "shape": "capsule", "bone": "leg_l", "pos": [0.14, 0.22, -0.20], "size": [0.13, 0.38, 0.13], "mat": "fur", "mirror_x": true },
     { "id": "back_paw", "shape": "rounded_box", "bone": "leg_l", "pos": [0.14, 0.06, -0.17], "size": [0.12, 0.08, 0.15], "mat": "dark_fur", "mirror_x": true },
-    { "id": "tail_base", "shape": "capsule", "bone": "tail", "pos": [0.0, 0.56, -0.36], "rot": [-52.0, 0.0, 0.0], "size": [0.12, 0.24, 0.12], "mat": "fur" },
-    { "id": "tail_tip", "shape": "cone", "bone": "tail", "pos": [0.0, 0.67, -0.49], "rot": [-40.0, 0.0, 0.0], "size": [0.13, 0.20, 0.13], "mat": "chest" }
+    { "id": "tail_base", "shape": "capsule", "bone": "tail", "pos": [0.0, 0.56, -0.36], "rot": [-52.0, 0.0, 0.0], "size": [0.12, 0.24, 0.12], "mat": "fur", "taper": [0.85, 1.2], "bend": 22.0 },
+    { "id": "tail_tip", "shape": "cone", "bone": "tail", "pos": [0.0, 0.67, -0.49], "rot": [-40.0, 0.0, 0.0], "size": [0.13, 0.20, 0.13], "mat": "chest", "bend": 24.0 }
   ]
 }

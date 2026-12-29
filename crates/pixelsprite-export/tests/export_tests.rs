@@ -45,6 +45,8 @@ fn make_part(
         outline: OutlineMode::Full,
         pivot_override: None,
         emissive: false,
+        taper: [1.0, 1.0],
+        bend: 0.0,
     }
 }
 
@@ -71,6 +73,8 @@ fn sample_biped_spec() -> MonsterSpec {
         archetype: Archetype::Biped,
         seed: 42,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![
             make_part(
                 "body",
@@ -104,7 +108,7 @@ fn sample_biped_spec() -> MonsterSpec {
                 "arm",
                 ShapeKind::Capsule,
                 BoneTag::ArmL,
-                [0.32, 0.64, 0.0],
+                [0.26, 0.64, 0.0],
                 [0.14, 0.36, 0.14],
                 "skin",
                 true,
@@ -161,6 +165,15 @@ fn exports_complete_atomic_bundle_with_png_webp_parity() {
     assert_eq!(meta["asset_id"], spec.id);
     assert_eq!(meta["seed"], 42);
     assert_eq!(meta["frames"].as_array().expect("frames").len(), 105);
+
+    let png_bytes = std::fs::read(dir.join("atlas.png")).expect("read png");
+    assert!(
+        png_bytes.windows(4).any(|w| w == b"PLTE"),
+        "expected atlas.png to use Indexed PLTE chunk"
+    );
+    let preview_html = std::fs::read_to_string(dir.join("preview.html")).expect("read preview");
+    assert!(preview_html.contains("data:image/png;base64,"));
+    assert_eq!(res.validation.disconnected_frames, 0);
     let anims = meta["animations"].as_array().expect("animations");
     assert_eq!(anims.len(), 6);
     for anim in anims {
@@ -329,9 +342,96 @@ fn clipped_frames_honors_margin_ge_2_for_post_outline_borders() {
     .expect("export synth m2");
     assert_eq!(res_synth_m2.validation.clipped_frames, 1);
     assert!(!res_synth_m2.validation.ok);
+    assert!(
+        !dir_synth_m2.exists(),
+        "failed validation must not publish output directory"
+    );
 
     let _ = std::fs::remove_dir_all(&dir_m1);
     let _ = std::fs::remove_dir_all(&dir_m2);
     let _ = std::fs::remove_dir_all(&dir_synth_m1);
     let _ = std::fs::remove_dir_all(&dir_synth_m2);
+}
+
+#[test]
+fn failed_validation_preserves_existing_valid_bundle_and_preview_is_timing_independent() {
+    let dir = temp_test_dir("gate_and_det");
+    let dir_other_timing = temp_test_dir("gate_and_det_2");
+    let spec = sample_biped_spec();
+    let preset = RenderPreset::default();
+    let mesh = build_monster_mesh(&spec).expect("mesh");
+    let rig = build_rig(spec.archetype, &mesh);
+    let (framing, rendered) = render_all_frames(&mesh, &rig, &preset);
+    let sprites = process_frames(&rendered, &preset);
+    let hash = effective_hash(&spec, &preset, GENERATOR_VERSION).expect("hash");
+
+    let ok1 = pack_and_export(&spec, &preset, &framing, &sprites, &hash, 7, &dir).expect("ok1");
+    assert!(ok1.validation.ok);
+    let ok2 = pack_and_export(
+        &spec,
+        &preset,
+        &framing,
+        &sprites,
+        &hash,
+        987,
+        &dir_other_timing,
+    )
+    .expect("ok2");
+    assert!(ok2.validation.ok);
+
+    // Deterministic artifacts (including preview.html and metadata.json) ignore duration_ms.
+    for file in [
+        "atlas.png",
+        "atlas.webp",
+        "palette.png",
+        "config.json",
+        "metadata.json",
+        "preview.html",
+    ] {
+        assert_eq!(
+            std::fs::read(dir.join(file)).expect("read 1"),
+            std::fs::read(dir_other_timing.join(file)).expect("read 2"),
+            "{file} should be bit-for-bit identical across different duration_ms"
+        );
+    }
+
+    let orig_atlas = std::fs::read(dir.join("atlas.png")).expect("orig atlas");
+    let orig_meta = std::fs::read(dir.join("metadata.json")).expect("orig meta");
+
+    // Attempt to export an invalid (clipped) bundle to the same existing directory.
+    let mut bad_sprites = sprites;
+    bad_sprites.frames[0].rgba[0] = [24, 20, 32, 255];
+    let bad_res =
+        pack_and_export(&spec, &preset, &framing, &bad_sprites, &hash, 11, &dir).expect("bad");
+    assert!(!bad_res.validation.ok);
+    assert_eq!(
+        std::fs::read(dir.join("atlas.png")).expect("after atlas"),
+        orig_atlas,
+        "failed export must not overwrite existing atlas.png"
+    );
+    assert_eq!(
+        std::fs::read(dir.join("metadata.json")).expect("after meta"),
+        orig_meta,
+        "failed export must not overwrite existing metadata.json"
+    );
+
+    // Detached floating island (>= 4 px) must trigger disconnected_frames & connectivity_warning.
+    let mut detached = bad_sprites;
+    detached.frames[0].rgba[0] = [0, 0, 0, 0];
+    let w = preset.sprite_size as usize;
+    for dy in 0..3 {
+        for dx in 0..3 {
+            detached.frames[0].rgba[(2 + dy) * w + (2 + dx)] = [240, 200, 80, 255];
+        }
+    }
+    let dir_det = temp_test_dir("detached_check");
+    let det_res = pack_and_export(&spec, &preset, &framing, &detached, &hash, 10, &dir_det)
+        .expect("detached export");
+    assert!(det_res.validation.ok);
+    assert!(det_res.validation.disconnected_frames >= 1);
+    assert!(det_res.validation.connectivity_warning.is_some());
+    let _ = std::fs::remove_dir_all(&dir_det);
+
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&dir_other_timing);
 }

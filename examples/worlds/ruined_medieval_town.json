@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "id": "ruined_medieval_town",
+  "title": "Ruined Medieval Town — Post Dragon Raid",
+  "seed": 1337,
+  "parallax": {
+    "width": 640,
+    "height": 360,
+    "sky_ramp": ["#11091a", "#2b1322", "#692222", "#c45427"],
+    "far_color": "#201524",
+    "mid_color": "#2a1b22",
+    "near_color": "#1a1319",
+    "ember_color": "#ff7e29",
+    "moon_color": "#d93238"
+  },
+  "tileset": {
+    "tile_size": 32,
+    "top_ramp": ["#3b2f33", "#5c4a49", "#8c6854"],
+    "stone_ramp": ["#201c26", "#3b3545", "#60576b"],
+    "wood_ramp": ["#2c1d16", "#543525", "#80543a"],
+    "emissive_color": "#ff8b26",
+    "summon_color": "#c855ff"
+  },
+  "buildings": [
+    {
+      "id": "ruined_tavern",
+      "title": "Ruined Tavern",
+      "size": 128,
+      "frames": 4,
+      "elevation_deg": 6.0,
+      "yaw_deg": 10.0,
+      "anim_style": "ember_flicker",
+      "palette_groups": {
+        "stone": "#4d4652",
+        "stone_dark": "#2d2833",
+        "wood": "#5c3b28",
+        "roof": "#422726",
+        "ember": "#ff851b",
+        "smoke": "#3a3238"
+      },
+      "material_finishes": {
+        "stone": "matte",
+        "roof": "matte"
+      },
+      "parts": [
+        { "id": "foundation", "shape": "box", "bone": "torso", "pos": [0.0, 0.14, 0.0], "size": [1.55, 0.28, 0.90], "mat": "stone_dark" },
+        { "id": "wall_main", "shape": "box", "bone": "torso", "pos": [-0.14, 0.62, 0.0], "size": [1.22, 0.72, 0.80], "mat": "stone" },
+        { "id": "wall_right_broken", "shape": "box", "bone": "torso", "pos": [0.58, 0.44, 0.02], "size": [0.34, 0.36, 0.74], "mat": "stone_dark" },
+        { "id": "timber_left", "shape": "box", "bone": "torso", "pos": [-0.66, 0.62, 0.41], "size": [0.10, 0.74, 0.06], "mat": "wood" },
+        { "id": "timber_mid", "shape": "box", "bone": "torso", "pos": [0.05, 0.62, 0.41], "size": [0.10, 0.74, 0.06], "mat": "wood" },
+        { "id": "timber_cross", "shape": "box", "bone": "torso", "pos": [-0.26, 0.62, 0.41], "size": [0.84, 0.09, 0.06], "mat": "wood" },
+        { "id": "door", "shape": "rounded_box", "bone": "torso", "pos": [-0.30, 0.38, 0.42], "size": [0.28, 0.44, 0.07], "mat": "wood" },
+        { "id": "win_glow_1", "shape": "box", "bone": "torso", "pos": [-0.46, 0.74, 0.42], "size": [0.18, 0.20, 0.05], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "win_glow_2", "shape": "box", "bone": "torso", "pos": [0.24, 0.56, 0.42], "size": [0.20, 0.22, 0.05], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "roof_left", "shape": "box", "bone": "torso", "pos": [-0.48, 1.16, 0.0], "rot": [0.0, 0.0, 28.0], "size": [0.86, 0.14, 0.94], "mat": "roof" },
+        { "id": "roof_right_collapsed", "shape": "box", "bone": "torso", "pos": [0.18, 1.06, 0.0], "rot": [0.0, 0.0, -34.0], "size": [0.58, 0.12, 0.88], "mat": "roof" },
+        { "id": "rafter_1", "shape": "box", "bone": "torso", "pos": [0.40, 0.86, 0.26], "rot": [0.0, 0.0, -48.0], "size": [0.48, 0.07, 0.07], "mat": "wood" },
+        { "id": "chimney", "shape": "box", "bone": "torso", "pos": [-0.52, 1.28, -0.22], "size": [0.26, 0.62, 0.26], "mat": "stone_dark" },
+        { "id": "hearth_ember", "shape": "sphere", "bone": "torso", "pos": [0.50, 0.66, 0.16], "size": [0.22, 0.18, 0.22], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "smoke_1", "shape": "sphere", "bone": "torso", "pos": [-0.50, 1.68, -0.20], "size": [0.28, 0.24, 0.24], "mat": "smoke", "outline": "silhouette_only" },
+        { "id": "smoke_2", "shape": "sphere", "bone": "torso", "pos": [-0.36, 1.88, -0.18], "size": [0.22, 0.18, 0.18], "mat": "smoke", "outline": "silhouette_only" }
+      ],
+      "platform_tops": [[-0.78, 1.0, 0.78]],
+      "door_rect": [-0.44, 0.16, 0.28, 0.44]
+    },
+    {
+      "id": "shattered_watchtower",
+      "title": "Shattered Watchtower",
+      "size": 128,
+      "frames": 4,
+      "elevation_deg": 6.0,
+      "yaw_deg": 8.0,
+      "anim_style": "banner_sway",
+      "palette_groups": {
+        "stone": "#524a59",
+        "stone_dark": "#2d2836",
+        "iron": "#3d4252",
+        "banner": "#a82430",
+        "ember": "#ff7a1f"
+      },
+      "material_finishes": {
+        "iron": "metal"
+      },
+      "parts": [
+        { "id": "base", "shape": "box", "bone": "torso", "pos": [0.0, 0.20, 0.0], "size": [0.92, 0.40, 0.84], "mat": "stone_dark" },
+        { "id": "shaft_low", "shape": "box", "bone": "torso", "pos": [0.0, 0.76, 0.0], "size": [0.76, 0.84, 0.70], "mat": "stone" },
+        { "id": "shaft_high", "shape": "box", "bone": "torso", "pos": [-0.08, 1.42, 0.0], "size": [0.64, 0.60, 0.64], "mat": "stone" },
+        { "id": "claw_gash_glow", "shape": "box", "bone": "torso", "pos": [0.20, 1.50, 0.31], "rot": [0.0, 0.0, -32.0], "size": [0.42, 0.08, 0.08], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "battlement_l", "shape": "box", "bone": "torso", "pos": [-0.30, 1.82, 0.0], "size": [0.22, 0.28, 0.68], "mat": "stone_dark" },
+        { "id": "battlement_mid", "shape": "box", "bone": "torso", "pos": [-0.02, 1.76, 0.0], "size": [0.18, 0.16, 0.66], "mat": "stone" },
+        { "id": "arrow_slit_1", "shape": "box", "bone": "torso", "pos": [0.0, 0.88, 0.36], "size": [0.10, 0.26, 0.05], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "arrow_slit_2", "shape": "box", "bone": "torso", "pos": [-0.12, 1.38, 0.33], "size": [0.09, 0.22, 0.05], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "banner_pole", "shape": "cylinder", "bone": "torso", "pos": [-0.36, 1.48, 0.38], "rot": [0.0, 0.0, 90.0], "size": [0.06, 0.32, 0.06], "mat": "iron" },
+        { "id": "banner_flag", "shape": "box", "bone": "wing_l", "pos": [-0.46, 1.22, 0.40], "size": [0.22, 0.56, 0.05], "mat": "banner", "taper": [0.7, 1.05] }
+      ],
+      "platform_tops": [[-0.45, 1.78, 0.45]],
+      "door_rect": null
+    },
+    {
+      "id": "broken_town_gate",
+      "title": "Broken Town Gate",
+      "size": 128,
+      "frames": 1,
+      "elevation_deg": 6.0,
+      "yaw_deg": 0.0,
+      "anim_style": "static",
+      "palette_groups": {
+        "stone": "#544c5c",
+        "stone_dark": "#2d2836",
+        "iron": "#434859",
+        "wood": "#4a3022",
+        "ember": "#ff8524"
+      },
+      "material_finishes": {
+        "iron": "metal"
+      },
+      "parts": [
+        { "id": "pillar_l", "shape": "box", "bone": "torso", "pos": [-0.58, 0.68, 0.0], "size": [0.44, 1.36, 0.66], "mat": "stone" },
+        { "id": "pillar_r", "shape": "box", "bone": "torso", "pos": [0.58, 0.58, 0.0], "size": [0.44, 1.16, 0.66], "mat": "stone" },
+        { "id": "arch_top", "shape": "box", "bone": "torso", "pos": [0.0, 1.18, 0.0], "size": [1.56, 0.30, 0.68], "mat": "stone_dark" },
+        { "id": "crenell_1", "shape": "box", "bone": "torso", "pos": [-0.62, 1.44, 0.0], "size": [0.24, 0.24, 0.66], "mat": "stone_dark" },
+        { "id": "crenell_2", "shape": "box", "bone": "torso", "pos": [-0.18, 1.38, 0.0], "size": [0.22, 0.16, 0.62], "mat": "stone" },
+        { "id": "portcullis_1", "shape": "cone", "bone": "torso", "pos": [-0.20, 0.94, 0.12], "rot": [180.0, 0.0, 0.0], "size": [0.07, 0.28, 0.07], "mat": "iron" },
+        { "id": "portcullis_2", "shape": "cone", "bone": "torso", "pos": [0.0, 0.90, 0.12], "rot": [180.0, 0.0, 0.0], "size": [0.07, 0.36, 0.07], "mat": "iron" },
+        { "id": "portcullis_3", "shape": "cone", "bone": "torso", "pos": [0.22, 0.94, 0.12], "rot": [180.0, 0.0, 0.0], "size": [0.07, 0.26, 0.07], "mat": "iron" },
+        { "id": "gate_door_skew", "shape": "box", "bone": "torso", "pos": [-0.30, 0.42, 0.20], "rot": [0.0, 18.0, -8.0], "size": [0.34, 0.80, 0.08], "mat": "wood" },
+        { "id": "brazier", "shape": "sphere", "bone": "torso", "pos": [0.58, 1.24, 0.18], "size": [0.22, 0.18, 0.22], "mat": "ember", "outline": "none", "emissive": true }
+      ],
+      "platform_tops": [[-0.80, 1.32, 0.80]],
+      "door_rect": [-0.36, 0.0, 0.72, 1.02]
+    },
+    {
+      "id": "summon_array_altar",
+      "title": "Monster Summon Array Altar",
+      "size": 128,
+      "frames": 4,
+      "elevation_deg": 12.0,
+      "yaw_deg": 0.0,
+      "anim_style": "summon_pulse",
+      "palette_groups": {
+        "obsidian": "#262133",
+        "stone": "#453e59",
+        "gold": "#c9a04c",
+        "rune": "#c855ff",
+        "core": "#ff55a3",
+        "white": "#ffe6ff"
+      },
+      "material_finishes": {
+        "obsidian": "glossy",
+        "gold": "metal"
+      },
+      "parts": [
+        { "id": "plinth_base", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.12, 0.0], "size": [1.56, 0.22, 1.56], "mat": "obsidian" },
+        { "id": "plinth_top", "shape": "cylinder", "bone": "torso", "pos": [0.0, 0.24, 0.0], "size": [1.18, 0.16, 1.18], "mat": "stone" },
+        { "id": "rune_ring_outer", "shape": "torus", "bone": "tail", "pos": [0.0, 0.30, 0.0], "rot": [90.0, 0.0, 0.0], "size": [1.34, 1.34, 0.08], "mat": "rune", "outline": "none", "emissive": true },
+        { "id": "rune_ring_inner", "shape": "torus", "bone": "tail", "pos": [0.0, 0.68, 0.0], "rot": [78.0, 12.0, 0.0], "size": [0.92, 0.92, 0.07], "mat": "core", "outline": "none", "emissive": true },
+        { "id": "vortex_core", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.86, 0.0], "size": [0.44, 0.56, 0.44], "mat": "rune", "outline": "none", "emissive": true },
+        { "id": "vortex_eye", "shape": "sphere", "bone": "torso", "pos": [0.0, 0.88, 0.04], "size": [0.22, 0.32, 0.22], "mat": "white", "outline": "none", "emissive": true },
+        { "id": "obelisk_1", "shape": "cone", "bone": "torso", "pos": [0.64, 0.72, 0.20], "rot": [0.0, 0.0, -14.0], "size": [0.22, 0.92, 0.22], "mat": "obsidian", "mirror_x": true },
+        { "id": "obelisk_trim_1", "shape": "box", "bone": "torso", "pos": [0.60, 0.68, 0.30], "rot": [0.0, 0.0, -14.0], "size": [0.07, 0.46, 0.06], "mat": "rune", "mirror_x": true, "outline": "none", "emissive": true },
+        { "id": "obelisk_2", "shape": "cone", "bone": "torso", "pos": [0.34, 1.24, -0.34], "rot": [-12.0, 0.0, -22.0], "size": [0.18, 0.64, 0.18], "mat": "gold", "mirror_x": true },
+        { "id": "crystal_crown", "shape": "cone", "bone": "torso", "pos": [0.0, 1.54, 0.0], "size": [0.22, 0.46, 0.22], "mat": "core", "outline": "silhouette_only", "emissive": true }
+      ],
+      "platform_tops": [[-0.65, 0.30, 0.65]],
+      "door_rect": null
+    },
+    {
+      "id": "charred_smithy",
+      "title": "Charred Smithy",
+      "size": 128,
+      "frames": 4,
+      "elevation_deg": 6.0,
+      "yaw_deg": -8.0,
+      "anim_style": "ember_flicker",
+      "palette_groups": {
+        "stone": "#47414d",
+        "stone_dark": "#26222b",
+        "wood": "#4a2e20",
+        "iron": "#3b4152",
+        "ember": "#ff7b1c",
+        "smoke": "#363038"
+      },
+      "material_finishes": {
+        "iron": "metal"
+      },
+      "parts": [
+        { "id": "base", "shape": "box", "bone": "torso", "pos": [0.0, 0.14, 0.0], "size": [1.44, 0.28, 0.86], "mat": "stone_dark" },
+        { "id": "back_wall", "shape": "box", "bone": "torso", "pos": [0.0, 0.56, -0.24], "size": [1.30, 0.62, 0.28], "mat": "stone" },
+        { "id": "forge_body", "shape": "rounded_box", "bone": "torso", "pos": [-0.36, 0.50, 0.02], "size": [0.56, 0.52, 0.52], "mat": "stone_dark" },
+        { "id": "forge_fire", "shape": "sphere", "bone": "torso", "pos": [-0.36, 0.72, 0.12], "size": [0.30, 0.24, 0.26], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "chimney", "shape": "box", "bone": "torso", "pos": [-0.42, 1.08, -0.14], "size": [0.36, 0.88, 0.36], "mat": "stone" },
+        { "id": "roof_beam", "shape": "box", "bone": "torso", "pos": [0.22, 0.94, 0.02], "rot": [0.0, 0.0, -24.0], "size": [0.92, 0.12, 0.78], "mat": "wood" },
+        { "id": "anvil_base", "shape": "box", "bone": "torso", "pos": [0.34, 0.34, 0.18], "size": [0.26, 0.18, 0.22], "mat": "iron" },
+        { "id": "anvil_top", "shape": "box", "bone": "torso", "pos": [0.34, 0.46, 0.18], "size": [0.42, 0.10, 0.18], "mat": "iron" },
+        { "id": "smoke", "shape": "sphere", "bone": "torso", "pos": [-0.40, 1.62, -0.14], "size": [0.26, 0.22, 0.22], "mat": "smoke", "outline": "silhouette_only" }
+      ],
+      "platform_tops": [[0.0, 0.92, 0.65]],
+      "door_rect": null
+    },
+    {
+      "id": "ruined_street_props",
+      "title": "Ruined Lantern & Barricade",
+      "size": 64,
+      "frames": 4,
+      "elevation_deg": 4.0,
+      "yaw_deg": 0.0,
+      "anim_style": "ember_flicker",
+      "palette_groups": {
+        "iron": "#3d4252",
+        "stone": "#524a59",
+        "ember": "#ffaa2b"
+      },
+      "material_finishes": {
+        "iron": "metal"
+      },
+      "parts": [
+        { "id": "pole", "shape": "capsule", "bone": "torso", "pos": [0.0, 0.56, 0.0], "rot": [0.0, 0.0, -10.0], "size": [0.10, 1.12, 0.10], "mat": "iron" },
+        { "id": "arm", "shape": "box", "bone": "torso", "pos": [0.18, 1.06, 0.0], "size": [0.36, 0.07, 0.07], "mat": "iron" },
+        { "id": "lantern_flame", "shape": "sphere", "bone": "torso", "pos": [0.32, 0.92, 0.0], "size": [0.18, 0.22, 0.18], "mat": "ember", "outline": "none", "emissive": true },
+        { "id": "rubble", "shape": "rounded_box", "bone": "torso", "pos": [-0.14, 0.16, 0.0], "size": [0.48, 0.30, 0.36], "mat": "stone" }
+      ],
+      "platform_tops": [],
+      "door_rect": null
+    }
+  ],
+  "scene_layout": [
+    { "building_id": "broken_town_gate", "x_px": -12, "y_offset_px": 0 },
+    { "building_id": "ruined_tavern", "x_px": 108, "y_offset_px": 0 },
+    { "building_id": "ruined_street_props", "x_px": 218, "y_offset_px": 0 },
+    { "building_id": "summon_array_altar", "x_px": 258, "y_offset_px": 0 },
+    { "building_id": "charred_smithy", "x_px": 392, "y_offset_px": 0 },
+    { "building_id": "shattered_watchtower", "x_px": 518, "y_offset_px": 0 }
+  ]
+}

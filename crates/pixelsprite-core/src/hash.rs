@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::preset::RenderPreset;
-use crate::spec::{CoreError, MonsterSpec};
+use crate::spec::{CoreError, MonsterSpec, PIPELINE_REV};
 use crate::validate::{parse_hex_color, validate_spec};
 
 #[derive(Serialize)]
@@ -11,11 +11,32 @@ struct EffectiveHashPayload<'a> {
     spec: &'a MonsterSpec,
     preset: &'a RenderPreset,
     generator_version: &'a str,
+    pipeline_rev: u32,
+}
+
+pub fn blake3_hex(bytes: &[u8]) -> String {
+    blake3::hash(bytes).to_hex().to_string()
 }
 
 pub fn spec_hash(spec: &MonsterSpec) -> Result<String, CoreError> {
     let bytes = serde_json::to_vec(spec)?;
-    Ok(blake3::hash(&bytes).to_hex().to_string())
+    Ok(blake3_hex(&bytes))
+}
+
+pub fn effective_hash_with_rev(
+    spec: &MonsterSpec,
+    preset: &RenderPreset,
+    generator_version: &str,
+    pipeline_rev: u32,
+) -> Result<String, CoreError> {
+    let payload = EffectiveHashPayload {
+        spec,
+        preset,
+        generator_version,
+        pipeline_rev,
+    };
+    let bytes = serde_json::to_vec(&payload)?;
+    Ok(blake3_hex(&bytes))
 }
 
 pub fn effective_hash(
@@ -23,13 +44,7 @@ pub fn effective_hash(
     preset: &RenderPreset,
     generator_version: &str,
 ) -> Result<String, CoreError> {
-    let payload = EffectiveHashPayload {
-        spec,
-        preset,
-        generator_version,
-    };
-    let bytes = serde_json::to_vec(&payload)?;
-    Ok(blake3::hash(&bytes).to_hex().to_string())
+    effective_hash_with_rev(spec, preset, generator_version, PIPELINE_REV)
 }
 
 pub(crate) fn splitmix64(mut x: u64) -> u64 {

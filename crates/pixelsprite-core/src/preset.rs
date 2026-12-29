@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{AnimationKind, OutlineStyle};
+use crate::spec::{AnimationKind, OutlineStyle, ShadingMode};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct DirectionSpec {
@@ -33,6 +33,8 @@ pub struct RenderPreset {
     pub margin_side_px: u32,
     pub vary_seed: bool,
     pub ground_shadow: bool,
+    pub shading: ShadingMode,
+    pub supersample: u32,
 }
 
 impl Default for RenderPreset {
@@ -51,8 +53,29 @@ impl Default for RenderPreset {
             margin_side_px: 2,
             vary_seed: false,
             ground_shadow: true,
+            shading: ShadingMode::Toon3Dither,
+            supersample: 2,
         }
     }
+}
+
+impl RenderPreset {
+    pub fn sidescroller() -> Self {
+        Self {
+            camera_elevation_deg: 8.0,
+            directions: default_directions_1_side(),
+            animations: default_sidescroller_animations(),
+            ground_shadow: false,
+            ..Self::default()
+        }
+    }
+}
+
+pub fn default_directions_1_side() -> Vec<DirectionSpec> {
+    vec![DirectionSpec {
+        name: "side".to_string(),
+        yaw_deg: 90.0,
+    }]
 }
 
 pub fn default_directions_5() -> Vec<DirectionSpec> {
@@ -156,4 +179,41 @@ pub fn default_animations() -> Vec<AnimationPreset> {
             loop_anim: false,
         },
     ]
+}
+
+pub fn default_sidescroller_animations() -> Vec<AnimationPreset> {
+    let mut anims = default_animations();
+    anims.extend([
+        AnimationPreset {
+            kind: AnimationKind::Jump,
+            frame_count: 2,
+            frame_duration_ms: 140,
+            loop_anim: false,
+        },
+        AnimationPreset {
+            kind: AnimationKind::Fall,
+            frame_count: 2,
+            frame_duration_ms: 140,
+            loop_anim: true,
+        },
+        AnimationPreset {
+            kind: AnimationKind::DodgeRoll,
+            frame_count: 4,
+            frame_duration_ms: 75,
+            loop_anim: false,
+        },
+        AnimationPreset {
+            kind: AnimationKind::GroundSlam,
+            frame_count: 3,
+            frame_duration_ms: 90,
+            loop_anim: false,
+        },
+        AnimationPreset {
+            kind: AnimationKind::LedgeGrab,
+            frame_count: 2,
+            frame_duration_ms: 180,
+            loop_anim: true,
+        },
+    ]);
+    anims
 }

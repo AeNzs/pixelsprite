@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "iron_greatsword",
+  "palette_groups": {
+    "steel": "#cfd8dc",
+    "edge": "#edf2f5",
+    "guard": "#6c7685",
+    "grip": "#593b2a",
+    "pommel": "#c9a44c"
+  },
+  "material_finishes": {
+    "steel": "metal",
+    "edge": "metal",
+    "guard": "metal",
+    "pommel": "metal"
+  },
+  "parts": [
+    {
+      "id": "pommel",
+      "shape": "sphere",
+      "bone": "weapon",
+      "pos": [-0.32, 0.36, 0.04],
+      "size": [0.06, 0.06, 0.06],
+      "mat": "pommel"
+    },
+    {
+      "id": "grip",
+      "shape": "cylinder",
+      "bone": "weapon",
+      "pos": [-0.32, 0.46, 0.12],
+      "rot": [48.0, 0.0, 0.0],
+      "size": [0.045, 0.24, 0.045],
+      "mat": "grip"
+    },
+    {
+      "id": "crossguard",
+      "shape": "box",
+      "bone": "weapon",
+      "pos": [-0.32, 0.54, 0.19],
+      "rot": [48.0, 0.0, 0.0],
+      "size": [0.22, 0.045, 0.055],
+      "mat": "guard"
+    },
+    {
+      "id": "blade_core",
+      "shape": "box",
+      "bone": "weapon",
+      "pos": [-0.32, 0.72, 0.37],
+      "rot": [48.0, 0.0, 0.0],
+      "size": [0.09, 0.48, 0.03],
+      "mat": "steel",
+      "taper": [1.0, 0.55]
+    },
+    {
+      "id": "blade_tip",
+      "shape": "cone",
+      "bone": "weapon",
+      "pos": [-0.32, 0.92, 0.57],
+      "rot": [48.0, 0.0, 0.0],
+      "size": [0.09, 0.18, 0.03],
+      "mat": "edge"
+    }
+  ]
+}

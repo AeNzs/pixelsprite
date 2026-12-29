@@ -87,7 +87,9 @@ impl PoseParams {
 fn eval_biped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
     let s = (t * TAU).sin();
     let c = (t * TAU).cos();
-    let s2 = (t * 2.0 * TAU).sin();
+    // cos^2(2*pi*t) peaks on passing frames (0.0, 0.5) and hits 0 on stride frames (0.25, 0.75),
+    // avoiding zero-aliasing on the default 4-frame walk cycle.
+    let bounce = c * c;
 
     match anim {
         AnimationKind::Idle => {
@@ -100,7 +102,7 @@ fn eval_biped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
             p.bone(BoneTag::Tail).rotation_euler_deg = Vec3::new(0.0, 10.0 * s, 0.0);
         }
         AnimationKind::Walk => {
-            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.04 * s2.abs(), 0.0);
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.04 * bounce, 0.0);
             p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(5.0, 6.0 * s, 0.0);
             p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(-3.0, -4.0 * s, 0.0);
             p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(28.0 * s, 0.0, 0.0);
@@ -216,13 +218,119 @@ fn eval_biped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
             p.bone(BoneTag::ArmL).rotation_euler_deg = Vec3::new(-18.0 * c, 0.0, arm_lift);
             p.bone(BoneTag::ArmR).rotation_euler_deg = Vec3::new(-18.0 * c, 0.0, -arm_lift);
         }
+        AnimationKind::Jump => {
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, -0.05), (0.5, 0.14), (1.0, 0.22)], t),
+                keyframe_f32(&[(0.0, -0.02), (1.0, 0.03)], t),
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 12.0), (0.5, 4.0), (1.0, -6.0)], t),
+                0.0,
+                0.0,
+            );
+            p.bone(BoneTag::Head).rotation_euler_deg =
+                Vec3::new(keyframe_f32(&[(0.0, 6.0), (1.0, -10.0)], t), 0.0, 0.0);
+            p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, -16.0), (0.5, -28.0), (1.0, -42.0)], t),
+                0.0,
+                0.0,
+            );
+            p.bone(BoneTag::LegR).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 14.0), (0.5, 24.0), (1.0, 32.0)], t),
+                0.0,
+                0.0,
+            );
+            p.bone(BoneTag::ArmL).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 22.0), (0.5, -55.0), (1.0, -95.0)], t),
+                0.0,
+                14.0,
+            );
+            p.bone(BoneTag::ArmR).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 22.0), (0.5, -55.0), (1.0, -95.0)], t),
+                0.0,
+                -14.0,
+            );
+        }
+        AnimationKind::Fall => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.06 + 0.03 * c, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(-10.0 + 4.0 * c, 0.0, 5.0 * c);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(10.0 - 4.0 * c, 0.0, 0.0);
+            p.bone(BoneTag::ArmL).rotation_euler_deg =
+                Vec3::new(-122.0 + 10.0 * c, 0.0, 26.0 + 8.0 * c);
+            p.bone(BoneTag::ArmR).rotation_euler_deg =
+                Vec3::new(-122.0 - 10.0 * c, 0.0, -26.0 - 8.0 * c);
+            p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(-18.0 + 8.0 * c, 0.0, 12.0);
+            p.bone(BoneTag::LegR).rotation_euler_deg = Vec3::new(18.0 - 8.0 * c, 0.0, -12.0);
+        }
+        AnimationKind::DodgeRoll => {
+            let tuck = (t * PI).sin();
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.08 * tuck, 0.04 * tuck);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(360.0 * t, 0.0, 0.0);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(32.0 * tuck, 0.0, 0.0);
+            p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(-62.0 * tuck, 0.0, 0.0);
+            p.bone(BoneTag::LegR).rotation_euler_deg = Vec3::new(-62.0 * tuck, 0.0, 0.0);
+            p.bone(BoneTag::ArmL).rotation_euler_deg = Vec3::new(-52.0 * tuck, 0.0, 0.0);
+            p.bone(BoneTag::ArmR).rotation_euler_deg = Vec3::new(-52.0 * tuck, 0.0, 0.0);
+            p.bone(BoneTag::Weapon).rotation_euler_deg = Vec3::new(-24.0 * tuck, 0.0, 0.0);
+        }
+        AnimationKind::GroundSlam => {
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, 0.16), (0.35, 0.22), (0.6, -0.10), (1.0, -0.06)], t),
+                keyframe_f32(&[(0.0, -0.04), (0.6, 0.08), (1.0, 0.04)], t),
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-18.0, 0.0, 0.0)),
+                    (0.6, Vec3::new(28.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(16.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Head).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-14.0, 0.0, 0.0)),
+                    (0.6, Vec3::new(10.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(4.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            let arm_pitch = keyframe_f32(&[(0.0, -130.0), (0.6, 12.0), (1.0, 4.0)], t);
+            p.bone(BoneTag::ArmL).rotation_euler_deg = Vec3::new(arm_pitch, 0.0, 8.0);
+            p.bone(BoneTag::ArmR).rotation_euler_deg = Vec3::new(arm_pitch, 0.0, -8.0);
+            p.bone(BoneTag::Weapon).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, -36.0), (0.6, 32.0), (1.0, 24.0)], t),
+                0.0,
+                0.0,
+            );
+            p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, -24.0), (0.6, -28.0), (1.0, -20.0)], t),
+                0.0,
+                12.0,
+            );
+            p.bone(BoneTag::LegR).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 20.0), (0.6, 26.0), (1.0, 18.0)], t),
+                0.0,
+                -12.0,
+            );
+        }
+        AnimationKind::LedgeGrab => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.08 + 0.02 * c, -0.04);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(6.0 + 3.0 * c, 0.0, 4.0 * c);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(-14.0 + 3.0 * c, 0.0, 0.0);
+            p.bone(BoneTag::ArmL).rotation_euler_deg = Vec3::new(-125.0 + 10.0 * c, 0.0, 10.0);
+            p.bone(BoneTag::ArmR).rotation_euler_deg = Vec3::new(-125.0 - 10.0 * c, 0.0, -10.0);
+            p.bone(BoneTag::LegL).rotation_euler_deg = Vec3::new(-14.0 + 8.0 * c, 0.0, 4.0);
+            p.bone(BoneTag::LegR).rotation_euler_deg = Vec3::new(-14.0 - 8.0 * c, 0.0, -4.0);
+        }
     }
 }
 
 fn eval_quadruped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
     let s = (t * TAU).sin();
     let c = (t * TAU).cos();
-    let s2 = (t * 2.0 * TAU).sin();
+    let bounce = c * c;
 
     match anim {
         AnimationKind::Idle => {
@@ -231,7 +339,7 @@ fn eval_quadruped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
             p.bone(BoneTag::Tail).rotation_euler_deg = Vec3::new(6.0 * c, 15.0 * s, 0.0);
         }
         AnimationKind::Walk => {
-            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.03 * s2.abs(), 0.0);
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.03 * bounce, 0.0);
             p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(0.0, 0.0, 3.0 * s);
             p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(4.0 * c, 4.0 * s, 0.0);
             p.bone(BoneTag::Tail).rotation_euler_deg = Vec3::new(8.0 * c, -18.0 * s, 0.0);
@@ -327,6 +435,100 @@ fn eval_quadruped(anim: AnimationKind, t: f32, p: &mut PoseParams) {
             p.quad_front_leg_l.rotation_euler_deg = Vec3::new(f_rot, 0.0, 0.0);
             p.quad_front_leg_r.rotation_euler_deg = Vec3::new(f_rot, 0.0, 0.0);
         }
+        AnimationKind::Jump => {
+            p.bone(BoneTag::Root).translation = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(0.0, -0.05, -0.03)),
+                    (0.5, Vec3::new(0.0, 0.14, 0.02)),
+                    (1.0, Vec3::new(0.0, 0.20, 0.04)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(10.0, 0.0, 0.0)),
+                    (0.5, Vec3::new(-22.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(-12.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Head).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-8.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(12.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            let f_pitch = keyframe_f32(&[(0.0, -15.0), (0.5, -45.0), (1.0, -55.0)], t);
+            let b_pitch = keyframe_f32(&[(0.0, 12.0), (0.5, 42.0), (1.0, 48.0)], t);
+            p.quad_front_leg_l.rotation_euler_deg = Vec3::new(f_pitch, 0.0, 0.0);
+            p.quad_front_leg_r.rotation_euler_deg = Vec3::new(f_pitch, 0.0, 0.0);
+            p.quad_back_leg_l.rotation_euler_deg = Vec3::new(b_pitch, 0.0, 0.0);
+            p.quad_back_leg_r.rotation_euler_deg = Vec3::new(b_pitch, 0.0, 0.0);
+            p.bone(BoneTag::Tail).rotation_euler_deg =
+                Vec3::new(keyframe_f32(&[(0.0, -10.0), (1.0, 20.0)], t), 0.0, 0.0);
+        }
+        AnimationKind::Fall => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.05 + 0.03 * c, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(14.0 + 5.0 * c, 0.0, 4.0 * c);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(-12.0 - 4.0 * c, 0.0, 0.0);
+            p.quad_front_leg_l.rotation_euler_deg = Vec3::new(-32.0 + 10.0 * c, 0.0, 16.0);
+            p.quad_front_leg_r.rotation_euler_deg = Vec3::new(-32.0 - 10.0 * c, 0.0, -16.0);
+            p.quad_back_leg_l.rotation_euler_deg = Vec3::new(28.0 - 10.0 * c, 0.0, 16.0);
+            p.quad_back_leg_r.rotation_euler_deg = Vec3::new(28.0 + 10.0 * c, 0.0, -16.0);
+            p.bone(BoneTag::Tail).rotation_euler_deg = Vec3::new(24.0 + 8.0 * c, 0.0, 0.0);
+        }
+        AnimationKind::DodgeRoll => {
+            let tuck = (t * PI).sin();
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.08 * tuck, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(360.0 * t, 0.0, 0.0);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(28.0 * tuck, 0.0, 0.0);
+            p.quad_front_leg_l.rotation_euler_deg = Vec3::new(-55.0 * tuck, 0.0, 0.0);
+            p.quad_front_leg_r.rotation_euler_deg = Vec3::new(-55.0 * tuck, 0.0, 0.0);
+            p.quad_back_leg_l.rotation_euler_deg = Vec3::new(55.0 * tuck, 0.0, 0.0);
+            p.quad_back_leg_r.rotation_euler_deg = Vec3::new(55.0 * tuck, 0.0, 0.0);
+        }
+        AnimationKind::GroundSlam => {
+            p.bone(BoneTag::Root).translation = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(0.0, 0.16, -0.03)),
+                    (0.6, Vec3::new(0.0, -0.10, 0.07)),
+                    (1.0, Vec3::new(0.0, -0.06, 0.04)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-24.0, 0.0, 0.0)),
+                    (0.6, Vec3::new(22.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(8.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Head).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-14.0, 0.0, 0.0)),
+                    (0.6, Vec3::new(14.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(2.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            let f_pitch = keyframe_f32(&[(0.0, -48.0), (0.6, 26.0), (1.0, 12.0)], t);
+            let b_pitch = keyframe_f32(&[(0.0, 20.0), (0.6, -24.0), (1.0, -10.0)], t);
+            p.quad_front_leg_l.rotation_euler_deg = Vec3::new(f_pitch, 0.0, 12.0);
+            p.quad_front_leg_r.rotation_euler_deg = Vec3::new(f_pitch, 0.0, -12.0);
+            p.quad_back_leg_l.rotation_euler_deg = Vec3::new(b_pitch, 0.0, 12.0);
+            p.quad_back_leg_r.rotation_euler_deg = Vec3::new(b_pitch, 0.0, -12.0);
+        }
+        AnimationKind::LedgeGrab => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.07 + 0.02 * c, -0.04);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(-38.0 + 4.0 * c, 0.0, 4.0 * c);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(18.0 + 4.0 * c, 0.0, 0.0);
+            p.quad_front_leg_l.rotation_euler_deg = Vec3::new(-75.0 + 8.0 * c, 0.0, 10.0);
+            p.quad_front_leg_r.rotation_euler_deg = Vec3::new(-75.0 - 8.0 * c, 0.0, -10.0);
+            p.quad_back_leg_l.rotation_euler_deg = Vec3::new(24.0 + 8.0 * c, 0.0, 6.0);
+            p.quad_back_leg_r.rotation_euler_deg = Vec3::new(24.0 - 8.0 * c, 0.0, -6.0);
+        }
     }
 }
 
@@ -385,12 +587,80 @@ fn eval_flying(anim: AnimationKind, t: f32, p: &mut PoseParams) {
             p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, 58.0 * t);
         }
         AnimationKind::Special => {
-            let arc = (t * PI).sin();
-            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.22 + 0.16 * arc, 0.0);
-            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(-10.0 * arc, 36.0 * arc, 0.0);
-            let flap = 52.0 * (t * 2.0 * PI).sin();
+            // Explicit windup -> power-stroke -> recovery keys match the 3-frame default (0, 0.5, 1.0).
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, 0.20), (0.5, 0.38), (1.0, 0.25)], t),
+                0.0,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(8.0, -14.0, 0.0)),
+                    (0.5, Vec3::new(-14.0, 32.0, 0.0)),
+                    (1.0, Vec3::new(-4.0, 8.0, 0.0)),
+                ],
+                t,
+            );
+            let flap = keyframe_f32(&[(0.0, 44.0), (0.5, -52.0), (1.0, 14.0)], t);
             p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(0.0, 0.0, flap);
             p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, -flap);
+        }
+        AnimationKind::Jump => {
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, 0.08), (0.5, 0.22), (1.0, 0.27)], t),
+                0.0,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, 14.0), (0.5, -14.0), (1.0, -8.0)], t),
+                0.0,
+                0.0,
+            );
+            let flap = keyframe_f32(&[(0.0, 52.0), (0.5, -48.0), (1.0, 22.0)], t);
+            p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(0.0, 0.0, flap);
+            p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, -flap);
+        }
+        AnimationKind::Fall => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.08 + 0.04 * c, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(20.0 + 6.0 * c, 0.0, 6.0 * c);
+            p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(0.0, 0.0, 38.0 + 14.0 * c);
+            p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, -38.0 - 14.0 * c);
+            p.bone(BoneTag::Tail).rotation_euler_deg = Vec3::new(14.0 * c, 0.0, 0.0);
+        }
+        AnimationKind::DodgeRoll => {
+            let tuck = (t * PI).sin();
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.18 - 0.08 * tuck, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(360.0 * t, 0.0, 0.0);
+            p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(0.0, 0.0, -52.0 * tuck);
+            p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, 52.0 * tuck);
+        }
+        AnimationKind::GroundSlam => {
+            p.bone(BoneTag::Root).translation = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(0.0, 0.26, -0.04)),
+                    (0.6, Vec3::new(0.0, -0.04, 0.08)),
+                    (1.0, Vec3::new(0.0, 0.04, 0.03)),
+                ],
+                t,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = keyframe_vec3(
+                &[
+                    (0.0, Vec3::new(-20.0, 0.0, 0.0)),
+                    (0.6, Vec3::new(42.0, 0.0, 0.0)),
+                    (1.0, Vec3::new(12.0, 0.0, 0.0)),
+                ],
+                t,
+            );
+            let flap = keyframe_f32(&[(0.0, 50.0), (0.6, -55.0), (1.0, 15.0)], t);
+            p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(0.0, 0.0, flap);
+            p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(0.0, 0.0, -flap);
+        }
+        AnimationKind::LedgeGrab => {
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, 0.06 + 0.03 * c, -0.04);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(-18.0 + 4.0 * c, 0.0, 5.0 * c);
+            p.bone(BoneTag::Head).rotation_euler_deg = Vec3::new(12.0 + 3.0 * c, 0.0, 0.0);
+            p.bone(BoneTag::WingL).rotation_euler_deg = Vec3::new(-40.0 + 8.0 * c, 0.0, 48.0);
+            p.bone(BoneTag::WingR).rotation_euler_deg = Vec3::new(-40.0 - 8.0 * c, 0.0, -48.0);
         }
     }
 }
@@ -467,6 +737,52 @@ fn eval_blob(anim: AnimationKind, t: f32, p: &mut PoseParams) {
                 keyframe_f32(&[(0.0, 0.0), (0.5, 24.0), (1.0, 0.0)], t),
                 0.0,
             );
+        }
+        AnimationKind::Jump => {
+            let sy = keyframe_f32(&[(0.0, 0.68), (0.5, 1.32), (1.0, 1.18)], t);
+            p.bone(BoneTag::Root).scale = volume_preserving_scale(sy);
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, -0.04), (0.5, 0.16), (1.0, 0.24)], t),
+                0.0,
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg =
+                Vec3::new(keyframe_f32(&[(0.0, 10.0), (1.0, -10.0)], t), 0.0, 0.0);
+        }
+        AnimationKind::Fall => {
+            let sy = 0.88 + 0.12 * c;
+            p.bone(BoneTag::Root).scale = volume_preserving_scale(sy);
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.04 + 0.03 * c, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(-8.0, 0.0, 8.0 * c);
+            p.bone(BoneTag::Horn).rotation_euler_deg = Vec3::new(-16.0 + 6.0 * c, 0.0, 0.0);
+        }
+        AnimationKind::DodgeRoll => {
+            let tuck = (t * PI).sin();
+            let sy = 0.82 + 0.12 * tuck;
+            p.bone(BoneTag::Root).scale = volume_preserving_scale(sy);
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.06 * tuck, 0.0);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(360.0 * t, 0.0, 0.0);
+        }
+        AnimationKind::GroundSlam => {
+            let sy = keyframe_f32(&[(0.0, 1.34), (0.6, 0.56), (1.0, 0.92)], t);
+            p.bone(BoneTag::Root).scale = volume_preserving_scale(sy);
+            p.bone(BoneTag::Root).translation = Vec3::new(
+                0.0,
+                keyframe_f32(&[(0.0, 0.20), (0.6, -0.08), (1.0, 0.0)], t),
+                keyframe_f32(&[(0.0, -0.02), (0.6, 0.06), (1.0, 0.0)], t),
+            );
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(
+                keyframe_f32(&[(0.0, -14.0), (0.6, 18.0), (1.0, 4.0)], t),
+                0.0,
+                0.0,
+            );
+        }
+        AnimationKind::LedgeGrab => {
+            let sy = 1.18 + 0.08 * c;
+            p.bone(BoneTag::Root).scale = volume_preserving_scale(sy);
+            p.bone(BoneTag::Root).translation = Vec3::new(0.0, -0.05 + 0.02 * c, -0.04);
+            p.bone(BoneTag::Torso).rotation_euler_deg = Vec3::new(12.0 + 4.0 * c, 0.0, 6.0 * c);
+            p.bone(BoneTag::Horn).rotation_euler_deg = Vec3::new(-20.0 + 6.0 * c, 0.0, 0.0);
         }
     }
 }

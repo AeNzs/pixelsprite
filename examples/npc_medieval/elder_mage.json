@@ -13,6 +13,9 @@
     "crystal": "#4ce0ff",
     "eye": "#7ae8ff"
   },
+  "material_finishes": {
+    "trim": "metal"
+  },
   "parts": [
     { "id": "robe_skirt", "shape": "cone", "bone": "torso", "pos": [0.0, 0.34, 0.0], "size": [0.52, 0.56, 0.44], "mat": "robe" },
     { "id": "torso", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.58, 0.0], "size": [0.40, 0.42, 0.32], "mat": "robe" },
@@ -28,7 +31,7 @@
     { "id": "beard_tip", "shape": "cone", "bone": "head", "pos": [0.0, 0.62, 0.16], "rot": [180.0, 0.0, 0.0], "size": [0.18, 0.26, 0.14], "mat": "beard" },
     { "id": "hat_brim", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.07, 0.0], "size": [0.62, 0.05, 0.56], "mat": "hat" },
     { "id": "hat_band", "shape": "cylinder", "bone": "head", "pos": [0.0, 1.11, 0.0], "size": [0.34, 0.06, 0.34], "mat": "trim", "outline": "silhouette_only" },
-    { "id": "hat_cone", "shape": "cone", "bone": "head", "pos": [0.0, 1.30, -0.04], "rot": [-12.0, 0.0, 0.0], "size": [0.32, 0.42, 0.32], "mat": "hat" },
+    { "id": "hat_cone", "shape": "cone", "bone": "head", "pos": [0.0, 1.30, -0.04], "rot": [-12.0, 0.0, 0.0], "size": [0.32, 0.42, 0.32], "mat": "hat", "bend": -28.0 },
     { "id": "shoe", "shape": "rounded_box", "bone": "leg_l", "pos": [0.11, 0.06, 0.05], "size": [0.12, 0.09, 0.18], "mat": "wood", "mirror_x": true },
     { "id": "staff_shaft", "shape": "cylinder", "bone": "weapon", "pos": [-0.34, 0.58, 0.12], "rot": [8.0, 0.0, 0.0], "size": [0.055, 0.90, 0.055], "mat": "wood" },
     { "id": "staff_ring", "shape": "torus", "bone": "weapon", "pos": [-0.34, 1.04, 0.18], "size": [0.16, 0.16, 0.06], "mat": "trim" },

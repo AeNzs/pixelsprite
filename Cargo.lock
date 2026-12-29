@@ -442,6 +442,8 @@ dependencies = [
  "pixelsprite-pixel",
  "pixelsprite-render",
  "pixelsprite-rig",
+ "pixelsprite-vfx",
+ "pixelsprite-world",
  "rayon",
  "schemars",
  "serde",
@@ -469,6 +471,7 @@ dependencies = [
  "pixelsprite-pixel",
  "pixelsprite-render",
  "pixelsprite-rig",
+ "png",
  "serde",
  "serde_json",
  "thiserror",
@@ -511,6 +514,42 @@ dependencies = [
  "glam",
  "pixelsprite-core",
  "pixelsprite-mesh",
+]
+
+[[package]]
+name = "pixelsprite-vfx"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "image",
+ "pixelsprite-core",
+ "pixelsprite-export",
+ "png",
+ "rayon",
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "pixelsprite-world"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "image",
+ "pixelsprite-core",
+ "pixelsprite-export",
+ "pixelsprite-mesh",
+ "pixelsprite-pixel",
+ "pixelsprite-render",
+ "pixelsprite-rig",
+ "pixelsprite-vfx",
+ "png",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

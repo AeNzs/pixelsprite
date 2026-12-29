@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "greatsword_slash",
+  "title": "Greatsword Slash",
+  "seed": 11,
+  "place": "caster",
+  "cell": 128,
+  "frames": 8,
+  "fps": 20,
+  "loop_anim": false,
+  "pitch_deg": 35.0,
+  "dots_per_unit": 30.0,
+  "center": [0.0, 0.72, 0.05],
+  "split": 0.85,
+  "outline": true,
+  "palette": ["#45081a", "#cc1421", "#ff6b33", "#fff2c2"],
+  "layers": [
+    {
+      "kind": "slash_arc",
+      "height": 0.85,
+      "tilt_deg": -6.0,
+      "radius": 1.55,
+      "inner_radius": 0.55,
+      "angle_start_deg": 118.0,
+      "angle_end_deg": -112.0,
+      "swing_time": 0.16,
+      "life": 0.56,
+      "noise_scale": 5.0
+    },
+    {
+      "kind": "bits_emitter",
+      "count": 14,
+      "origin": [0.0, 0.88, 1.05],
+      "velocity": [0.0, 0.5, 1.9],
+      "spread": 1.7,
+      "gravity": 4.5,
+      "size": 0.055,
+      "length": 0.18,
+      "life": 0.28,
+      "spawn_window": 0.12
+    }
+  ]
+}

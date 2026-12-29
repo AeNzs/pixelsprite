@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "earth_slam",
+  "title": "Earth Slam",
+  "seed": 53,
+  "place": "caster",
+  "cell": 128,
+  "frames": 8,
+  "fps": 16,
+  "loop_anim": false,
+  "pitch_deg": 28.0,
+  "dots_per_unit": 30.0,
+  "center": [0.0, 0.45, 0.65],
+  "outline": true,
+  "palette": ["#2e231c", "#7a583b", "#db8e2e", "#ffe67a"],
+  "layers": [
+    {
+      "kind": "ground_decal",
+      "start_z": 0.25,
+      "length": 1.48,
+      "width": 0.56,
+      "run_time": 0.16,
+      "hold_time": 0.44
+    },
+    {
+      "kind": "ring_wave",
+      "center": [0.0, 0.0, 0.85],
+      "height": 0.08,
+      "start_radius": 0.25,
+      "end_radius": 0.92,
+      "thickness": 0.28,
+      "rise_height": 0.12,
+      "life": 0.54
+    },
+    {
+      "kind": "spikes_burst",
+      "count": 7,
+      "start_z": 0.55,
+      "end_z": 1.45,
+      "spread_x": 0.48,
+      "max_height": 0.88,
+      "run_time": 0.14,
+      "hold_time": 0.44
+    },
+    {
+      "kind": "bits_emitter",
+      "count": 16,
+      "origin": [0.0, 0.28, 0.85],
+      "velocity": [0.0, 2.2, 0.6],
+      "spread": 1.6,
+      "gravity": 9.0,
+      "size": 0.072,
+      "length": 0.11,
+      "life": 0.38,
+      "spawn_window": 0.08
+    }
+  ]
+}

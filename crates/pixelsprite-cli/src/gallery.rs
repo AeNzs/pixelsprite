@@ -328,6 +328,11 @@ pub(crate) fn render_gallery_html(
         <option value="hit">Terkena (hit)</option>
         <option value="death">Kalah (death)</option>
         <option value="special">Khusus (special)</option>
+        <option value="jump">Lompat (jump)</option>
+        <option value="fall">Jatuh (fall)</option>
+        <option value="dodge_roll">Guling (dodge_roll)</option>
+        <option value="ground_slam">Hantam (ground_slam)</option>
+        <option value="ledge_grab">Pegang tepi (ledge_grab)</option>
       </select>
     </label>
     <label class="ctrl">Arah

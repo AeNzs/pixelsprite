@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "ice_spikes",
+  "title": "Ice Spikes",
+  "seed": 21,
+  "place": "caster",
+  "cell": 128,
+  "frames": 8,
+  "fps": 14,
+  "loop_anim": false,
+  "pitch_deg": 30.0,
+  "dots_per_unit": 30.0,
+  "center": [0.0, 0.42, 0.62],
+  "outline": true,
+  "palette": ["#1c3370", "#4085d6", "#8cdbf7", "#f5ffff"],
+  "layers": [
+    {
+      "kind": "ground_decal",
+      "start_z": 0.25,
+      "length": 1.45,
+      "width": 0.46,
+      "run_time": 0.18,
+      "hold_time": 0.42
+    },
+    {
+      "kind": "spikes_burst",
+      "count": 9,
+      "start_z": 0.38,
+      "end_z": 1.45,
+      "spread_x": 0.34,
+      "max_height": 1.25,
+      "run_time": 0.18,
+      "hold_time": 0.46
+    },
+    {
+      "kind": "bits_emitter",
+      "count": 14,
+      "origin": [0.0, 0.45, 0.95],
+      "velocity": [0.0, 1.5, 0.8],
+      "spread": 1.1,
+      "gravity": 7.0,
+      "size": 0.058,
+      "length": 0.12,
+      "life": 0.30,
+      "spawn_window": 0.24
+    }
+  ]
+}

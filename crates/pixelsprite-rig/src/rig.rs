@@ -110,7 +110,12 @@ fn combined_aabb(parts: &[&PartMesh]) -> Option<(Vec3, Vec3)> {
     Some((min, max))
 }
 
-fn compute_bone_pivot(tag: BoneTag, parts: &[&PartMesh], torso_center: Vec3) -> Vec3 {
+fn compute_bone_pivot(
+    tag: BoneTag,
+    parts: &[&PartMesh],
+    torso_center: Vec3,
+    arm_r_grip: Option<Vec3>,
+) -> Vec3 {
     if let Some(override_pivot) = parts.iter().find_map(|p| p.pivot_override) {
         return override_pivot;
     }
@@ -124,9 +129,13 @@ fn compute_bone_pivot(tag: BoneTag, parts: &[&PartMesh], torso_center: Vec3) -> 
         BoneTag::Root => Vec3::ZERO,
         BoneTag::Torso => c,
         BoneTag::Head => Vec3::new(c.x, min.y, c.z),
-        BoneTag::ArmL | BoneTag::ArmR => Vec3::new(c.x, max.y, c.z),
+        BoneTag::ArmL | BoneTag::ArmR => {
+            // Anchor shoulder at the inner edge nearest torso so shields/gauntlets don't pull the joint outward.
+            let inner_x = torso_center.x.clamp(min.x, max.x);
+            Vec3::new(inner_x, max.y, c.z)
+        }
         BoneTag::WingL | BoneTag::WingR => {
-            let inner_x = 0.0_f32.clamp(min.x, max.x);
+            let inner_x = torso_center.x.clamp(min.x, max.x);
             Vec3::new(inner_x, c.y, c.z)
         }
         BoneTag::LegL | BoneTag::LegR => Vec3::new(c.x, max.y, c.z),
@@ -138,8 +147,24 @@ fn compute_bone_pivot(tag: BoneTag, parts: &[&PartMesh], torso_center: Vec3) -> 
             };
             Vec3::new(c.x, c.y, attach_z)
         }
-        BoneTag::Eye | BoneTag::Horn | BoneTag::Weapon => c,
+        BoneTag::Weapon => match arm_r_grip {
+            Some(grip) => grip.clamp(min, max),
+            None => c,
+        },
+        BoneTag::Eye | BoneTag::Horn => c,
     }
+}
+
+fn compute_quad_limb_pivot(parts: &[&PartMesh]) -> Option<Vec3> {
+    if parts.is_empty() {
+        return None;
+    }
+    if let Some(override_pivot) = parts.iter().find_map(|p| p.pivot_override) {
+        return Some(override_pivot);
+    }
+    let (min, max) = combined_aabb(parts)?;
+    let c = (min + max) * 0.5;
+    Some(Vec3::new(c.x, max.y, c.z))
 }
 
 pub fn build_rig(archetype: Archetype, mesh: &MonsterMesh) -> MonsterRig {
@@ -154,10 +179,20 @@ pub fn build_rig(archetype: Archetype, mesh: &MonsterMesh) -> MonsterRig {
         .map(|(min, max)| (min + max) * 0.5)
         .unwrap_or(Vec3::ZERO);
 
+    let arm_r_parts: Vec<&PartMesh> = mesh
+        .parts
+        .iter()
+        .filter(|p| p.bone == BoneTag::ArmR)
+        .collect();
+    let arm_r_grip = combined_aabb(&arm_r_parts).map(|(min, max)| {
+        let c = (min + max) * 0.5;
+        Vec3::new(c.x, min.y + (max.y - min.y) * 0.15, c.z)
+    });
+
     let mut bones = Vec::with_capacity(BONE_COUNT);
     for tag in BONE_ORDER {
         let bone_parts: Vec<&PartMesh> = mesh.parts.iter().filter(|p| p.bone == tag).collect();
-        let pivot = compute_bone_pivot(tag, &bone_parts, torso_center);
+        let pivot = compute_bone_pivot(tag, &bone_parts, torso_center, arm_r_grip);
         bones.push(RigBone {
             tag,
             parent: parent_for_bone(tag, has_arm_r),
@@ -166,7 +201,6 @@ pub fn build_rig(archetype: Archetype, mesh: &MonsterMesh) -> MonsterRig {
     }
 
     let mut part_bones = Vec::with_capacity(mesh.parts.len());
-    let mut leg_pivots = Vec::with_capacity(mesh.parts.len());
     for (part_index, part) in mesh.parts.iter().enumerate() {
         let (p_min, p_max) = aabb_of(&part.vertices);
         let p_center = (p_min + p_max) * 0.5;
@@ -184,34 +218,45 @@ pub fn build_rig(archetype: Archetype, mesh: &MonsterMesh) -> MonsterRig {
             | BoneTag::Horn
             | BoneTag::Weapon => false,
         };
-        let leg_pivot = match (archetype, part.bone) {
-            (Archetype::Quadruped, BoneTag::LegL | BoneTag::LegR) => Some(
-                part.pivot_override
-                    .unwrap_or(Vec3::new(p_center.x, p_max.y, p_center.z)),
-            ),
-            (
-                Archetype::Quadruped,
-                BoneTag::Root
-                | BoneTag::Torso
-                | BoneTag::Head
-                | BoneTag::ArmL
-                | BoneTag::ArmR
-                | BoneTag::WingL
-                | BoneTag::WingR
-                | BoneTag::Tail
-                | BoneTag::Eye
-                | BoneTag::Horn
-                | BoneTag::Weapon,
-            )
-            | (Archetype::Biped | Archetype::Flying | Archetype::Blob, _) => None,
-        };
         part_bones.push(PartAttachment {
             part_index,
             bone: part.bone,
             is_front_leg,
         });
-        leg_pivots.push(leg_pivot);
     }
+
+    // Invariant: quadruped multi-part limbs (e.g. leg + paw) share one hip/shoulder pivot
+    // per (side, front/back) group so distal parts stay rigidly attached under rotation.
+    let mut quad_limb_pivots = [None; 4];
+    if archetype == Archetype::Quadruped {
+        for (slot, (bone, is_front)) in [
+            (BoneTag::LegL, true),
+            (BoneTag::LegL, false),
+            (BoneTag::LegR, true),
+            (BoneTag::LegR, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let group_parts: Vec<&PartMesh> = part_bones
+                .iter()
+                .filter(|pb| pb.bone == bone && pb.is_front_leg == is_front)
+                .map(|pb| &mesh.parts[pb.part_index])
+                .collect();
+            quad_limb_pivots[slot] = compute_quad_limb_pivot(&group_parts);
+        }
+    }
+
+    let leg_pivots = part_bones
+        .iter()
+        .map(|pb| match (archetype, pb.bone, pb.is_front_leg) {
+            (Archetype::Quadruped, BoneTag::LegL, true) => quad_limb_pivots[0],
+            (Archetype::Quadruped, BoneTag::LegL, false) => quad_limb_pivots[1],
+            (Archetype::Quadruped, BoneTag::LegR, true) => quad_limb_pivots[2],
+            (Archetype::Quadruped, BoneTag::LegR, false) => quad_limb_pivots[3],
+            _ => None,
+        })
+        .collect();
 
     MonsterRig {
         archetype,

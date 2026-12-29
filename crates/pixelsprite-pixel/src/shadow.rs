@@ -1,43 +1,29 @@
-use pixelsprite_render::GBuffer;
+use pixelsprite_render::GroundShadowAnchor;
 
-pub(crate) const SHADOW_RGBA: [u8; 4] = [22, 24, 38, 255];
+pub(crate) const SHADOW_RGB: [u8; 3] = [22, 24, 38];
+pub const SHADOW_RGBA: [u8; 4] = [SHADOW_RGB[0], SHADOW_RGB[1], SHADOW_RGB[2], 255];
 
-pub(crate) fn apply_ground_shadow(rgba: &mut [[u8; 4]], gbuffer: &GBuffer) {
-    let w = gbuffer.width as usize;
-    let h = gbuffer.height as usize;
+pub(crate) fn apply_ground_shadow(
+    rgba: &mut [[u8; 4]],
+    width: u32,
+    height: u32,
+    anchor: &GroundShadowAnchor,
+) {
+    let w = width as usize;
+    let h = height as usize;
     if w < 4 || h < 4 || rgba.len() < w.saturating_mul(h) {
         return;
     }
 
-    let mut min_x = w;
-    let mut max_x = 0usize;
-    let mut max_y = 0usize;
-    let mut found = false;
-
-    for y in 0..h {
-        for x in 0..w {
-            if gbuffer.alpha[y * w + x] > 0 {
-                min_x = min_x.min(x);
-                max_x = max_x.max(x);
-                max_y = max_y.max(y);
-                found = true;
-            }
-        }
-    }
-
-    if !found {
+    // Do not mask an empty frame with a shadow so empty_frames validation stays truthful.
+    if !rgba.iter().take(w * h).any(|px| px[3] > 0) {
         return;
     }
 
-    let cx = (min_x + max_x) as f32 * 0.5;
-    let span_x = (max_x - min_x + 1) as f32;
-    let rx = (span_x * 0.38).clamp(3.0, (w as f32 * 0.42).max(3.0));
-    let ry = (rx * 0.28).clamp(1.5, 4.5);
-
-    // Anchor shadow near the bottom of the cell (just under the grounded footprint),
-    // keeping a 1px safe margin from all borders so clipped_frames stays 0.
-    let target_cy = (h as f32 - 3.0 - ry).max(1.0 + ry);
-    let cy = (max_y as f32 + 0.5).max(target_cy).min(h as f32 - 2.0);
+    let rx = anchor.rx.max(1.0);
+    let ry = anchor.ry.max(1.0);
+    let cx = anchor.cx;
+    let cy = anchor.cy;
 
     let y_start = (cy - ry).floor().max(1.0) as usize;
     let y_end = (cy + ry).ceil().min((h - 2) as f32) as usize;

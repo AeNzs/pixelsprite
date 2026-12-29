@@ -13,6 +13,8 @@ fn spec_with_single_part(shape: ShapeKind, bone: BoneTag, mirror_x: bool) -> Mon
         archetype: Archetype::Biped,
         seed: 0,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![PartSpec {
             id: "part_0".to_string(),
             shape,
@@ -25,6 +27,8 @@ fn spec_with_single_part(shape: ShapeKind, bone: BoneTag, mirror_x: bool) -> Mon
             outline: OutlineMode::Full,
             pivot_override: None,
             emissive: false,
+            taper: [1.0, 1.0],
+            bend: 0.0,
         }],
     }
 }
@@ -190,4 +194,29 @@ fn material_ids_are_deterministic_in_btreemap_order() {
     assert_eq!(mesh.materials[2].id, 2);
     assert_eq!(mesh.parts[0].material_id, 2);
     assert_eq!(mesh.materials[2].base_rgb, [0x11, 0x22, 0x33]);
+}
+
+#[test]
+fn taper_and_bend_deform_geometry_and_keep_unit_normals() {
+    // Slender horn/tail proportions ensure bend scales by physical height (0.6), not thickness (0.1).
+    let mut spec = spec_with_single_part(ShapeKind::Cylinder, BoneTag::Horn, false);
+    spec.parts[0].pos = [0.0, 0.0, 0.0];
+    spec.parts[0].size = [0.1, 0.6, 0.1];
+    spec.parts[0].taper = [1.4, 0.4];
+    spec.parts[0].bend = 45.0;
+    spec.material_finishes
+        .insert("skin".to_string(), MaterialFinish::Metal);
+
+    let mesh = build_monster_mesh(&spec).expect("deformed mesh");
+    let part = &mesh.parts[0];
+    assert_eq!(part.finish, MaterialFinish::Metal);
+    let (_, max) = aabb_of(&part.vertices);
+    assert!(
+        max.z > 0.075,
+        "expected physical bend +Z displacement proportional to height 0.6, got {}",
+        max.z
+    );
+    for v in &part.vertices {
+        assert!((v.normal.length() - 1.0).abs() < 1e-3);
+    }
 }

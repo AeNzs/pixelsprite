@@ -7,6 +7,8 @@ members = [
     "crates/pixelsprite-render",
     "crates/pixelsprite-pixel",
     "crates/pixelsprite-export",
+    "crates/pixelsprite-vfx",
+    "crates/pixelsprite-world",
     "crates/pixelsprite-cli",
 ]
 
@@ -23,6 +25,7 @@ anyhow = "1"
 glam = "0.29"
 blake3 = "1"
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+png = { version = "0.18", default-features = false }
 rayon = "1"
 clap = { version = "4", features = ["derive"] }
 ctrlc = "3"
