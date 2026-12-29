@@ -1,0 +1,20 @@
+[package]
+name = "pixelsprite-world"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+image.workspace = true
+pixelsprite-core = { path = "../pixelsprite-core" }
+pixelsprite-export = { path = "../pixelsprite-export" }
+pixelsprite-mesh = { path = "../pixelsprite-mesh" }
+pixelsprite-pixel = { path = "../pixelsprite-pixel" }
+pixelsprite-render = { path = "../pixelsprite-render" }
+pixelsprite-rig = { path = "../pixelsprite-rig" }
+pixelsprite-vfx = { path = "../pixelsprite-vfx" }
+png.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

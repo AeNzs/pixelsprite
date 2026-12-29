@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -5,13 +6,13 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{bail, Context, Result};
-use pixelsprite_core::{Archetype, RenderPreset};
-use pixelsprite_export::ValidationReport;
+use pixelsprite_core::{blake3_hex, Archetype, MonsterEffectRef, RenderPreset, PIPELINE_REV};
+use pixelsprite_export::{encode_base64, PayloadFileMeta, ValidationReport};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::gallery::render_gallery_html;
-use crate::pipeline::{load_spec, prepare_render_spec, render_single_spec};
+use crate::pipeline::{load_spec, prepare_render_spec, render_prepared_spec};
 
 static FILE_ATOMIC_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -56,12 +57,17 @@ pub(crate) struct BatchReport {
 struct ResumeMetadata {
     effective_hash: String,
     #[serde(default)]
+    pipeline_rev: Option<u32>,
+    #[serde(default)]
     atlas_pages: Vec<ResumeAtlasPage>,
+    #[serde(default)]
+    payload_files: Vec<PayloadFileMeta>,
 }
 
 #[derive(Deserialize)]
 struct ResumeAtlasPage {
     png: String,
+    webp: String,
 }
 
 fn archetype_name(arch: Archetype) -> &'static str {
@@ -121,9 +127,46 @@ fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn is_safe_bundle_filename(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.contains(':')
+}
+
+fn preflight_unique_ids(files: &[PathBuf]) -> Result<()> {
+    // Invariant: Windows output directories are case-insensitive, so detect collisions
+    // across valid specs before creating output folders or starting parallel renders.
+    let mut seen: BTreeMap<String, (String, String)> = BTreeMap::new();
+    for path in files {
+        let Ok(spec) = load_spec(path) else {
+            continue;
+        };
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown.json")
+            .to_string();
+        let key = spec.id.to_ascii_lowercase();
+        if let Some((prev_id, prev_file)) = seen.insert(key, (spec.id.clone(), file_name.clone())) {
+            bail!(
+                "duplicate asset id '{}' in '{}' collides case-insensitively with '{}' in '{}'",
+                spec.id,
+                file_name,
+                prev_id,
+                prev_file
+            );
+        }
+    }
+    Ok(())
+}
+
 fn try_resume_existing(
     asset_dir: &Path,
     expected_hash: &str,
+    expected_effects: &[MonsterEffectRef],
 ) -> Option<(ValidationReport, Option<String>)> {
     let meta_path = asset_dir.join("metadata.json");
     let val_path = asset_dir.join("validation.json");
@@ -132,13 +175,87 @@ fn try_resume_existing(
     let val_raw = fs::read_to_string(val_path).ok()?;
 
     let meta: ResumeMetadata = serde_json::from_str(&meta_raw).ok()?;
-    if meta.effective_hash != expected_hash {
+    if meta.effective_hash != expected_hash || meta.pipeline_rev != Some(PIPELINE_REV) {
+        return None;
+    }
+    if meta.atlas_pages.is_empty() || meta.payload_files.is_empty() {
         return None;
     }
 
     let val: ValidationReport = serde_json::from_str(&val_raw).ok()?;
     if !val.ok {
         return None;
+    }
+
+    let mut required_files: BTreeSet<String> = ["config.json", "palette.png", "preview.html"]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    let mut png_files = BTreeSet::new();
+    let mut webp_files = BTreeSet::new();
+    for page in &meta.atlas_pages {
+        if !is_safe_bundle_filename(&page.png) || !is_safe_bundle_filename(&page.webp) {
+            return None;
+        }
+        required_files.insert(page.png.clone());
+        required_files.insert(page.webp.clone());
+        png_files.insert(page.png.clone());
+        webp_files.insert(page.webp.clone());
+    }
+
+    let mut verified_files = BTreeSet::new();
+    let mut verified_png_bytes = 0u64;
+    let mut verified_webp_bytes = 0u64;
+
+    for entry in &meta.payload_files {
+        if !is_safe_bundle_filename(&entry.file) || !verified_files.insert(entry.file.clone()) {
+            return None;
+        }
+        let bytes = fs::read(asset_dir.join(&entry.file)).ok()?;
+        if bytes.len() as u64 != entry.bytes {
+            return None;
+        }
+        if blake3_hex(&bytes) != entry.blake3 {
+            return None;
+        }
+        if png_files.contains(&entry.file) {
+            verified_png_bytes = verified_png_bytes.saturating_add(entry.bytes);
+        }
+        if webp_files.contains(&entry.file) {
+            verified_webp_bytes = verified_webp_bytes.saturating_add(entry.bytes);
+        }
+    }
+
+    if !required_files.is_subset(&verified_files) {
+        return None;
+    }
+    if verified_png_bytes != val.png_bytes || verified_webp_bytes != val.webp_bytes {
+        return None;
+    }
+
+    if !expected_effects.is_empty() {
+        let effects_raw = fs::read_to_string(asset_dir.join("effects.json")).ok()?;
+        let effects_val: serde_json::Value = serde_json::from_str(&effects_raw).ok()?;
+        let arr = effects_val.as_array()?;
+        if arr.len() != expected_effects.len() {
+            return None;
+        }
+        let vfx_root = asset_dir.join("vfx");
+        for eff in expected_effects {
+            if !is_safe_bundle_filename(&eff.id) {
+                return None;
+            }
+            let eff_dir = vfx_root.join(&eff.id);
+            if !eff_dir.join("metadata.json").is_file() || !eff_dir.join("atlas.png").is_file() {
+                return None;
+            }
+            if eff.split.is_some()
+                && (!eff_dir.join("atlas_front.png").is_file()
+                    || !eff_dir.join("atlas_back.png").is_file())
+            {
+                return None;
+            }
+        }
     }
 
     let thumb = meta.atlas_pages.first().map(|p| p.png.clone());
@@ -205,32 +322,53 @@ fn process_one_file(
     let arch = archetype_name(spec.archetype).to_string();
     let asset_out_dir = out_dir.join(&spec.id);
 
+    let prepared = match prepare_render_spec(&spec, preset) {
+        Ok(pair) => pair,
+        Err(err) => {
+            return BatchEntry {
+                id: spec.id,
+                file: file_name,
+                status: BatchStatus::Failed,
+                archetype: Some(arch),
+                effective_hash: None,
+                frame_count: None,
+                palette_colors: None,
+                png_bytes: None,
+                webp_bytes: None,
+                thumbnail_png: None,
+                framing_warning: None,
+                duration_ms: 0,
+                error: Some(format!("{err:#}")),
+            };
+        }
+    };
+    let (render_spec, expected_hash) = prepared;
+
     if resume {
-        if let Ok((_, expected_hash)) = prepare_render_spec(&spec, preset) {
-            if let Some((val, thumb)) = try_resume_existing(&asset_out_dir, &expected_hash) {
-                return BatchEntry {
-                    id: spec.id,
-                    file: file_name,
-                    status: BatchStatus::Skipped,
-                    archetype: Some(arch),
-                    effective_hash: Some(expected_hash),
-                    frame_count: Some(val.frame_count),
-                    palette_colors: Some(val.palette_colors),
-                    png_bytes: Some(val.png_bytes),
-                    webp_bytes: Some(val.webp_bytes),
-                    thumbnail_png: thumb,
-                    framing_warning: val.framing_warning,
-                    duration_ms: 0,
-                    error: None,
-                };
-            }
+        if let Some((val, thumb)) =
+            try_resume_existing(&asset_out_dir, &expected_hash, &render_spec.effects)
+        {
+            return BatchEntry {
+                id: spec.id,
+                file: file_name,
+                status: BatchStatus::Skipped,
+                archetype: Some(arch),
+                effective_hash: Some(expected_hash),
+                frame_count: Some(val.frame_count),
+                palette_colors: Some(val.palette_colors),
+                png_bytes: Some(val.png_bytes),
+                webp_bytes: Some(val.webp_bytes),
+                thumbnail_png: thumb,
+                framing_warning: val.framing_warning,
+                duration_ms: 0,
+                error: None,
+            };
         }
     }
 
     let start = Instant::now();
-    match render_single_spec(&spec, preset, &asset_out_dir) {
+    match render_prepared_spec(&render_spec, &expected_hash, preset, &asset_out_dir) {
         Ok(res) => {
-            let hash = prepare_render_spec(&spec, preset).map(|(_, h)| h).ok();
             let thumb = fs::read_to_string(&res.metadata_path)
                 .ok()
                 .and_then(|raw| serde_json::from_str::<ResumeMetadata>(&raw).ok())
@@ -240,7 +378,7 @@ fn process_one_file(
                 file: file_name,
                 status: BatchStatus::Succeeded,
                 archetype: Some(arch),
-                effective_hash: hash,
+                effective_hash: Some(expected_hash),
                 frame_count: Some(res.validation.frame_count),
                 palette_colors: Some(res.validation.palette_colors),
                 png_bytes: Some(res.validation.png_bytes),
@@ -269,50 +407,28 @@ fn process_one_file(
     }
 }
 
-fn encode_base64(bytes: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let b0 = u32::from(chunk[0]);
-        let b1 = if chunk.len() > 1 {
-            u32::from(chunk[1])
-        } else {
-            0
-        };
-        let b2 = if chunk.len() > 2 {
-            u32::from(chunk[2])
-        } else {
-            0
-        };
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(char::from(TABLE[((n >> 18) & 0x3f) as usize]));
-        out.push(char::from(TABLE[((n >> 12) & 0x3f) as usize]));
-        if chunk.len() > 1 {
-            out.push(char::from(TABLE[((n >> 6) & 0x3f) as usize]));
-        } else {
-            out.push('=');
-        }
-        if chunk.len() > 2 {
-            out.push(char::from(TABLE[(n & 0x3f) as usize]));
-        } else {
-            out.push('=');
-        }
-    }
-    out
-}
-
 fn load_page_data_uri(asset_dir: &Path, page: &serde_json::Value) -> Option<String> {
-    if let Some(webp_name) = page.get("webp").and_then(|v| v.as_str()) {
-        if let Ok(bytes) = fs::read(asset_dir.join(webp_name)) {
-            return Some(format!("data:image/webp;base64,{}", encode_base64(&bytes)));
+    let png = page
+        .get("png")
+        .and_then(|v| v.as_str())
+        .and_then(|name| fs::read(asset_dir.join(name)).ok());
+    let webp = page
+        .get("webp")
+        .and_then(|v| v.as_str())
+        .and_then(|name| fs::read(asset_dir.join(name)).ok());
+
+    match (png, webp) {
+        (Some(p), Some(w)) => {
+            if p.len() <= w.len() {
+                Some(format!("data:image/png;base64,{}", encode_base64(&p)))
+            } else {
+                Some(format!("data:image/webp;base64,{}", encode_base64(&w)))
+            }
         }
+        (Some(p), None) => Some(format!("data:image/png;base64,{}", encode_base64(&p))),
+        (None, Some(w)) => Some(format!("data:image/webp;base64,{}", encode_base64(&w))),
+        (None, None) => None,
     }
-    if let Some(png_name) = page.get("png").and_then(|v| v.as_str()) {
-        if let Ok(bytes) = fs::read(asset_dir.join(png_name)) {
-            return Some(format!("data:image/png;base64,{}", encode_base64(&bytes)));
-        }
-    }
-    None
 }
 
 fn collect_gallery_metadata(
@@ -370,6 +486,7 @@ pub(crate) fn run_batch(
     jobs: Option<usize>,
 ) -> Result<BatchReport> {
     let files = collect_sorted_json_files(input_dir)?;
+    preflight_unique_ids(&files)?;
     fs::create_dir_all(out_dir)
         .with_context(|| format!("failed to create output directory '{}'", out_dir.display()))?;
 

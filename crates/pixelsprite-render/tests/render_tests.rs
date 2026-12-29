@@ -30,6 +30,8 @@ fn make_part(
         outline: OutlineMode::Full,
         pivot_override: None,
         emissive: false,
+        taper: [1.0, 1.0],
+        bend: 0.0,
     }
 }
 
@@ -56,6 +58,8 @@ fn sample_biped_spec() -> MonsterSpec {
         archetype: Archetype::Biped,
         seed: 0,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![
             make_part(
                 "body",
@@ -141,6 +145,8 @@ fn sample_spec_for_archetype(arch: Archetype) -> MonsterSpec {
             archetype: Archetype::Quadruped,
             seed: 0,
             palette_groups,
+            material_finishes: BTreeMap::new(),
+            effects: Vec::new(),
             parts: vec![
                 make_part(
                     "body",
@@ -195,6 +201,8 @@ fn sample_spec_for_archetype(arch: Archetype) -> MonsterSpec {
             archetype: Archetype::Flying,
             seed: 0,
             palette_groups,
+            material_finishes: BTreeMap::new(),
+            effects: Vec::new(),
             parts: vec![
                 make_part(
                     "body",
@@ -231,6 +239,8 @@ fn sample_spec_for_archetype(arch: Archetype) -> MonsterSpec {
             archetype: Archetype::Blob,
             seed: 0,
             palette_groups,
+            material_finishes: BTreeMap::new(),
+            effects: Vec::new(),
             parts: vec![
                 make_part(
                     "body",
@@ -319,6 +329,8 @@ fn upright_zero_elevation_keeps_exact_base_pivot_y() {
         archetype: Archetype::Biped,
         seed: 0,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![make_part(
             "pillar",
             ShapeKind::Box,
@@ -365,6 +377,32 @@ fn emits_framing_warning_when_wide_pose_shrinks_idle_below_45_percent() {
         framing.idle_height_ratio
     );
     assert!(framing.framing_warning.is_some());
+}
+
+#[test]
+fn supersample_2x_rasterizes_clean_gbuffer_at_target_dimensions() {
+    let spec = sample_biped_spec();
+    let mesh = build_monster_mesh(&spec).expect("mesh");
+    let rig = build_rig(spec.archetype, &mesh);
+    let preset = RenderPreset {
+        supersample: 2,
+        directions: vec![DirectionSpec {
+            name: "front".to_string(),
+            yaw_deg: 0.0,
+        }],
+        animations: vec![AnimationPreset {
+            kind: AnimationKind::Idle,
+            frame_count: 1,
+            frame_duration_ms: 200,
+            loop_anim: true,
+        }],
+        ..RenderPreset::default()
+    };
+    let (_framing, frames) = render_all_frames(&mesh, &rig, &preset);
+    assert_eq!(frames.len(), 1);
+    assert_eq!(frames[0].gbuffer.width, 64);
+    assert_eq!(frames[0].gbuffer.height, 64);
+    assert!(frames[0].gbuffer.alpha.contains(&255));
 }
 
 #[test]

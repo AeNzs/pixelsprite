@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 use glam::{EulerRot, Quat, Vec3};
@@ -30,11 +31,90 @@ fn push_unit_vertex(
     idx
 }
 
+fn quantize_vec3(v: Vec3, scale: f32) -> [i32; 3] {
+    [
+        (v.x * scale).round() as i32,
+        (v.y * scale).round() as i32,
+        (v.z * scale).round() as i32,
+    ]
+}
+
+fn recompute_normals(vertices: &mut [Vertex], triangles: &[Triangle]) {
+    // Weld normals across UV seams (identical position and matching pre-deform normal)
+    // while keeping intentional hard creases (e.g. box/cylinder caps) crisp.
+    let mut accum = vec![Vec3::ZERO; vertices.len()];
+    for tri in triangles {
+        let i0 = tri.indices[0] as usize;
+        let i1 = tri.indices[1] as usize;
+        let i2 = tri.indices[2] as usize;
+        let (Some(a), Some(b), Some(c)) = (vertices.get(i0), vertices.get(i1), vertices.get(i2))
+        else {
+            continue;
+        };
+        let fn_vec = (b.pos - a.pos).cross(c.pos - a.pos);
+        accum[i0] += fn_vec;
+        accum[i1] += fn_vec;
+        accum[i2] += fn_vec;
+    }
+
+    let mut seam_groups: BTreeMap<([i32; 3], [i32; 3]), Vec3> = BTreeMap::new();
+    for (v, &n) in vertices.iter().zip(&accum) {
+        let key = (quantize_vec3(v.pos, 1e4), quantize_vec3(v.normal, 100.0));
+        *seam_groups.entry(key).or_insert(Vec3::ZERO) += n;
+    }
+
+    for v in vertices.iter_mut() {
+        let key = (quantize_vec3(v.pos, 1e4), quantize_vec3(v.normal, 100.0));
+        let n = seam_groups.get(&key).copied().unwrap_or(Vec3::ZERO);
+        v.normal = if n.length_squared() > 1e-10 {
+            n.normalize()
+        } else {
+            Vec3::Y
+        };
+    }
+}
+
+fn deform_and_scale_vertices(
+    vertices: &mut [Vertex],
+    triangles: &[Triangle],
+    size_vec: Vec3,
+    taper: [f32; 2],
+    bend_deg: f32,
+) {
+    let bend_rad = bend_deg.to_radians();
+    let length_y = size_vec.y.max(1e-4);
+
+    // Apply taper in local unit space, scale to physical size FIRST, then bend in physical space
+    // so slender horns/tails curve proportionally to their length instead of collapsing by size.z.
+    for v in vertices.iter_mut() {
+        let u = (v.pos.y + 0.5).clamp(0.0, 1.0);
+        let scale_xz = taper[0] + (taper[1] - taper[0]) * u;
+        let x = v.pos.x * scale_xz * size_vec.x;
+        let mut y = v.pos.y * size_vec.y;
+        let mut z = v.pos.z * scale_xz * size_vec.z;
+
+        if bend_rad.abs() > 1e-4 {
+            let theta = bend_rad * (y / length_y);
+            let radius = length_y / bend_rad;
+            let (s, c) = theta.sin_cos();
+            let arc_y = radius * s;
+            let arc_z = radius * (1.0 - c);
+            y = arc_y - z * s;
+            z = arc_z + z * c;
+        }
+
+        v.pos = Vec3::new(x, y, z);
+    }
+    recompute_normals(vertices, triangles);
+}
+
 pub(crate) fn generate_transformed_primitive(
     shape: ShapeKind,
     pos: [f32; 3],
     rot_deg: [f32; 3],
     size: [f32; 3],
+    taper: [f32; 2],
+    bend_deg: f32,
 ) -> (Vec<Vertex>, Vec<Triangle>) {
     let translation = Vec3::from_array(pos);
     let rot = Quat::from_euler(
@@ -45,18 +125,42 @@ pub(crate) fn generate_transformed_primitive(
     );
     let size_vec = Vec3::from_array(size);
 
-    match shape {
+    let has_deform =
+        (taper[0] - 1.0).abs() > 1e-4 || (taper[1] - 1.0).abs() > 1e-4 || bend_deg.abs() > 1e-4;
+
+    let (build_size, build_rot, build_trans) = if has_deform {
+        (Vec3::ONE, Quat::IDENTITY, Vec3::ZERO)
+    } else {
+        (size_vec, rot, translation)
+    };
+
+    let (mut vertices, triangles) = match shape {
         ShapeKind::Sphere | ShapeKind::Ellipsoid => {
-            build_uv_sphere(10, 16, size_vec, rot, translation)
+            build_uv_sphere(10, 16, build_size, build_rot, build_trans)
         }
-        ShapeKind::Box => build_box(size_vec, rot, translation),
-        ShapeKind::RoundedBox => build_rounded_box(4, size_vec, rot, translation),
-        ShapeKind::Cylinder => build_cylinder(12, size_vec, rot, translation),
-        ShapeKind::Capsule => build_capsule(12, 4, size_vec, rot, translation),
-        ShapeKind::Cone => build_cone(12, size_vec, rot, translation),
-        ShapeKind::Torus => build_torus(16, 12, size_vec, rot, translation),
-        ShapeKind::Prism => build_hex_prism(size_vec, rot, translation),
+        ShapeKind::Box => build_box(build_size, build_rot, build_trans),
+        ShapeKind::RoundedBox => build_rounded_box(4, build_size, build_rot, build_trans),
+        ShapeKind::Cylinder => build_cylinder(12, build_size, build_rot, build_trans),
+        ShapeKind::Capsule => build_capsule(12, 4, build_size, build_rot, build_trans),
+        ShapeKind::Cone => build_cone(12, build_size, build_rot, build_trans),
+        ShapeKind::Torus => build_torus(16, 12, build_size, build_rot, build_trans),
+        ShapeKind::Prism => build_hex_prism(build_size, build_rot, build_trans),
+    };
+
+    if has_deform {
+        deform_and_scale_vertices(&mut vertices, &triangles, size_vec, taper, bend_deg);
+        for v in &mut vertices {
+            let world_n = (rot * v.normal).normalize_or_zero();
+            v.pos = rot * v.pos + translation;
+            v.normal = if world_n.length_squared() > 1e-8 {
+                world_n
+            } else {
+                Vec3::Y
+            };
+        }
     }
+
+    (vertices, triangles)
 }
 
 fn build_uv_sphere(

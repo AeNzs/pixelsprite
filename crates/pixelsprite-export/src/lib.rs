@@ -2,17 +2,18 @@ pub mod atlas;
 pub mod preview;
 pub mod validate;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use pixelsprite_core::{
-    spec_hash, AnimationKind, CoreError, DirectionSpec, MonsterSpec, RenderPreset,
-    GENERATOR_VERSION, SCHEMA_VERSION,
+    blake3_hex, spec_hash, AnimationKind, CoreError, DirectionSpec, MonsterSpec, RenderPreset,
+    GENERATOR_VERSION, PIPELINE_REV, SCHEMA_VERSION,
 };
 use pixelsprite_pixel::QuantizedSpriteSet;
 use pixelsprite_render::GlobalFraming;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub use atlas::{AtlasPageMeta, FrameMeta, PivotMeta, RectMeta};
@@ -33,6 +34,9 @@ pub enum ExportError {
 
     #[error("image error: {0}")]
     Image(#[from] image::ImageError),
+
+    #[error("png encoding error: {0}")]
+    PngEncode(#[from] png::EncodingError),
 
     #[error("invalid output directory: {0}")]
     InvalidOutputDir(String),
@@ -83,10 +87,36 @@ struct AnimationMeta {
     frame_count: u32,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PayloadFileMeta {
+    pub file: String,
+    pub bytes: u64,
+    pub blake3: String,
+}
+
+#[derive(Serialize)]
+struct PreviewValidation<'a> {
+    ok: bool,
+    frame_count: usize,
+    expected_frame_count: usize,
+    palette_colors: usize,
+    png_webp_parity: bool,
+    empty_frames: usize,
+    clipped_frames: usize,
+    disconnected_frames: usize,
+    framing_warning: &'a Option<String>,
+    connectivity_warning: &'a Option<String>,
+    idle_height_ratio: f32,
+    png_bytes: u64,
+    webp_bytes: u64,
+    errors: &'a [String],
+}
+
 #[derive(Serialize)]
 struct MetadataDoc<'a> {
     schema_version: u32,
     generator_version: &'static str,
+    pipeline_rev: u32,
     asset_id: &'a str,
     seed: u64,
     spec_hash: String,
@@ -98,6 +128,8 @@ struct MetadataDoc<'a> {
     directions: &'a [DirectionSpec],
     animations: Vec<AnimationMeta>,
     frames: Vec<FrameMeta>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    payload_files: Vec<PayloadFileMeta>,
 }
 
 fn animation_kind_name(kind: AnimationKind) -> &'static str {
@@ -108,7 +140,44 @@ fn animation_kind_name(kind: AnimationKind) -> &'static str {
         AnimationKind::Hit => "hit",
         AnimationKind::Death => "death",
         AnimationKind::Special => "special",
+        AnimationKind::Jump => "jump",
+        AnimationKind::Fall => "fall",
+        AnimationKind::DodgeRoll => "dodge_roll",
+        AnimationKind::GroundSlam => "ground_slam",
+        AnimationKind::LedgeGrab => "ledge_grab",
     }
+}
+
+pub fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(char::from(TABLE[((n >> 18) & 0x3f) as usize]));
+        out.push(char::from(TABLE[((n >> 12) & 0x3f) as usize]));
+        if chunk.len() > 1 {
+            out.push(char::from(TABLE[((n >> 6) & 0x3f) as usize]));
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(char::from(TABLE[(n & 0x3f) as usize]));
+        } else {
+            out.push('=');
+        }
+    }
+    out
 }
 
 fn resolve_output_dir(output_dir: &Path) -> Result<PathBuf, ExportError> {
@@ -168,15 +237,41 @@ pub fn pack_and_export(
             ))
         })?;
 
-    fs::create_dir_all(parent)?;
-
     let packed = atlas::pack_atlas_pages(preset, framing, sprites)?;
     let validation =
         validate::validate_bundle(preset, framing, sprites, &packed.pages, duration_ms)?;
+    if !validation.ok {
+        // Invariant: gate on validation.ok before creating or swapping any output files
+        // so a failing render never overwrites a previously valid bundle.
+        return Ok(ExportResult {
+            metadata_path: resolved_dir.join("metadata.json"),
+            output_dir: resolved_dir,
+            validation,
+        });
+    }
+
+    fs::create_dir_all(parent)?;
+
     let palette_png = atlas::encode_palette_png(&sprites.palette)?;
 
     let config_json = serde_json::to_string_pretty(&ConfigBundle { spec, preset })?;
     let validation_json = serde_json::to_string_pretty(&validation)?;
+    let preview_validation_json = serde_json::to_string_pretty(&PreviewValidation {
+        ok: validation.ok,
+        frame_count: validation.frame_count,
+        expected_frame_count: validation.expected_frame_count,
+        palette_colors: validation.palette_colors,
+        png_webp_parity: validation.png_webp_parity,
+        empty_frames: validation.empty_frames,
+        clipped_frames: validation.clipped_frames,
+        disconnected_frames: validation.disconnected_frames,
+        framing_warning: &validation.framing_warning,
+        connectivity_warning: &validation.connectivity_warning,
+        idle_height_ratio: validation.idle_height_ratio,
+        png_bytes: validation.png_bytes,
+        webp_bytes: validation.webp_bytes,
+        errors: &validation.errors,
+    })?;
 
     let animations_meta: Vec<AnimationMeta> = preset
         .animations
@@ -189,9 +284,10 @@ pub fn pack_and_export(
         })
         .collect();
 
-    let metadata_doc = MetadataDoc {
+    let mut metadata_doc = MetadataDoc {
         schema_version: SCHEMA_VERSION,
         generator_version: GENERATOR_VERSION,
+        pipeline_rev: PIPELINE_REV,
         asset_id: &spec.id,
         seed: spec.seed,
         spec_hash: spec_hash(spec)?,
@@ -214,9 +310,60 @@ pub fn pack_and_export(
         directions: &preset.directions,
         animations: animations_meta,
         frames: packed.frames,
+        payload_files: Vec::new(),
     };
+
+    // Build preview.html from timing-free validation and payload-manifest-free metadata
+    // so preview.html is deterministic and can be checksummed in metadata.json without self-hashing.
+    let preview_metadata_json = serde_json::to_string_pretty(&metadata_doc)?;
+    // Embed whichever lossless encoding is smaller (Indexed PNG is typically ~2.5x smaller than WebP here).
+    let mut atlas_data_uris = BTreeMap::new();
+    for page in &packed.pages {
+        let uri = if page.png_bytes.len() <= page.webp_bytes.len() {
+            format!("data:image/png;base64,{}", encode_base64(&page.png_bytes))
+        } else {
+            format!("data:image/webp;base64,{}", encode_base64(&page.webp_bytes))
+        };
+        atlas_data_uris.insert(page.meta.page, uri);
+    }
+    let palette_data_uri = format!("data:image/png;base64,{}", encode_base64(&palette_png));
+    let preview_html = preview::render_preview_html(
+        &preview_metadata_json,
+        &preview_validation_json,
+        &atlas_data_uris,
+        &palette_data_uri,
+    );
+
+    let mut payload_files = Vec::with_capacity(3 + packed.pages.len() * 2);
+    payload_files.push(PayloadFileMeta {
+        file: "config.json".to_string(),
+        bytes: config_json.len() as u64,
+        blake3: blake3_hex(config_json.as_bytes()),
+    });
+    payload_files.push(PayloadFileMeta {
+        file: "palette.png".to_string(),
+        bytes: palette_png.len() as u64,
+        blake3: blake3_hex(&palette_png),
+    });
+    payload_files.push(PayloadFileMeta {
+        file: "preview.html".to_string(),
+        bytes: preview_html.len() as u64,
+        blake3: blake3_hex(preview_html.as_bytes()),
+    });
+    for page in &packed.pages {
+        payload_files.push(PayloadFileMeta {
+            file: page.meta.png.clone(),
+            bytes: page.png_bytes.len() as u64,
+            blake3: blake3_hex(&page.png_bytes),
+        });
+        payload_files.push(PayloadFileMeta {
+            file: page.meta.webp.clone(),
+            bytes: page.webp_bytes.len() as u64,
+            blake3: blake3_hex(&page.webp_bytes),
+        });
+    }
+    metadata_doc.payload_files = payload_files;
     let metadata_json = serde_json::to_string_pretty(&metadata_doc)?;
-    let preview_html = preview::render_preview_html(&metadata_json, &validation_json);
 
     let seq = ATOMIC_SEQ.fetch_add(1, Ordering::Relaxed);
     let pid = std::process::id();

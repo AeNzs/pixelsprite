@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "flame_nova",
+  "title": "Flame Nova",
+  "seed": 89,
+  "place": "caster",
+  "cell": 128,
+  "frames": 8,
+  "fps": 16,
+  "loop_anim": false,
+  "pitch_deg": 30.0,
+  "dots_per_unit": 30.0,
+  "center": [0.0, 0.65, 0.0],
+  "split": 0.85,
+  "outline": true,
+  "palette": ["#3b0e16", "#d93218", "#ff911a", "#fff5a8"],
+  "layers": [
+    {
+      "kind": "ring_wave",
+      "height": 0.20,
+      "start_radius": 0.35,
+      "end_radius": 1.42,
+      "thickness": 0.28,
+      "rise_height": 0.48,
+      "life": 0.56
+    },
+    {
+      "kind": "clump_volume",
+      "count": 16,
+      "origin": [0.0, 0.55, 0.0],
+      "direction": [0.0, 1.0, 0.0],
+      "speed": 1.4,
+      "spread": 1.4,
+      "radius": 0.30,
+      "life": 0.50
+    },
+    {
+      "kind": "bits_emitter",
+      "count": 16,
+      "origin": [0.0, 0.45, 0.0],
+      "velocity": [0.0, 2.0, 0.0],
+      "spread": 1.8,
+      "gravity": 4.2,
+      "size": 0.06,
+      "length": 0.16,
+      "life": 0.40,
+      "spawn_window": 0.10
+    }
+  ]
+}

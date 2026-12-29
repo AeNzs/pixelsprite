@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "thunder_thrust",
+  "title": "Thunder Thrust",
+  "seed": 37,
+  "place": "caster",
+  "cell": 128,
+  "frames": 8,
+  "fps": 18,
+  "loop_anim": false,
+  "pitch_deg": 25.0,
+  "dots_per_unit": 30.0,
+  "center": [0.0, 0.92, 0.72],
+  "outline": true,
+  "palette": ["#1d1f59", "#3b6be8", "#75ebff", "#ffffff"],
+  "layers": [
+    {
+      "kind": "beam_bolt",
+      "start": [0.0, 1.05, 0.35],
+      "length": 1.48,
+      "width": 0.20,
+      "segments": 7,
+      "branches": 3,
+      "life": 0.56
+    },
+    {
+      "kind": "ring_wave",
+      "center": [0.0, 0.0, 0.55],
+      "height": 1.02,
+      "start_radius": 0.18,
+      "end_radius": 0.72,
+      "thickness": 0.16,
+      "rise_height": 0.0,
+      "life": 0.46
+    },
+    {
+      "kind": "bits_emitter",
+      "count": 14,
+      "origin": [0.0, 1.02, 1.25],
+      "velocity": [0.0, 0.4, 1.2],
+      "spread": 1.8,
+      "gravity": 1.5,
+      "size": 0.052,
+      "length": 0.18,
+      "life": 0.28,
+      "spawn_window": 0.16
+    }
+  ]
+}

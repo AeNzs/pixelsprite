@@ -2,8 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::preset::RenderPreset;
 use crate::spec::{
-    BoneTag, CoreError, MaterialFinish, MonsterSpec, PartSpec, WeaponAttachmentSpec,
-    SCHEMA_VERSION,
+    BoneTag, CoreError, MaterialFinish, MonsterSpec, PartSpec, WeaponAttachmentSpec, SCHEMA_VERSION,
 };
 
 const WINDOWS_RESERVED_NAMES: [&str; 22] = [
@@ -261,9 +260,9 @@ pub fn merge_weapon_attachment(
 }
 
 pub fn validate_preset(preset: &RenderPreset) -> Result<(), CoreError> {
-    if !matches!(preset.sprite_size, 32 | 64 | 128) {
+    if !matches!(preset.sprite_size, 32 | 64 | 128 | 256) {
         return Err(CoreError::InvalidPreset(format!(
-            "sprite_size {} must be one of 32, 64, 128",
+            "sprite_size {} must be one of 32, 64, 128, 256",
             preset.sprite_size
         )));
     }

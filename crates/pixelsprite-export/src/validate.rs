@@ -1,6 +1,6 @@
 use image::ImageFormat;
 use pixelsprite_core::RenderPreset;
-use pixelsprite_pixel::QuantizedSpriteSet;
+use pixelsprite_pixel::{QuantizedSpriteSet, SHADOW_RGBA};
 use pixelsprite_render::GlobalFraming;
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +16,11 @@ pub struct ValidationReport {
     pub png_webp_parity: bool,
     pub empty_frames: usize,
     pub clipped_frames: usize,
+    #[serde(default)]
+    pub disconnected_frames: usize,
     pub framing_warning: Option<String>,
+    #[serde(default)]
+    pub connectivity_warning: Option<String>,
     pub idle_height_ratio: f32,
     pub png_bytes: u64,
     pub webp_bytes: u64,
@@ -53,6 +57,65 @@ pub fn verify_png_webp_parity(png_bytes: &[u8], webp_bytes: &[u8]) -> Result<boo
     Ok(png_img.as_raw() == webp_img.as_raw())
 }
 
+fn count_large_components(
+    rgba: &[[u8; 4]],
+    width: usize,
+    height: usize,
+    ignore_shadow: bool,
+) -> usize {
+    let total = width.saturating_mul(height);
+    if total == 0 || rgba.len() < total {
+        return 0;
+    }
+
+    let is_fg = |idx: usize| {
+        let px = rgba[idx];
+        px[3] > 0 && !(ignore_shadow && px == SHADOW_RGBA)
+    };
+
+    let mut visited = vec![false; total];
+    let mut stack = Vec::new();
+    let mut large_components = 0usize;
+
+    for start in 0..total {
+        if visited[start] || !is_fg(start) {
+            continue;
+        }
+        visited[start] = true;
+        stack.push(start);
+        let mut size = 0usize;
+
+        while let Some(cur) = stack.pop() {
+            size += 1;
+            let cx = (cur % width) as i32;
+            let cy = (cur / width) as i32;
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    if dx == 0 && dy == 0 {
+                        continue;
+                    }
+                    let nx = cx + dx;
+                    let ny = cy + dy;
+                    if nx < 0 || ny < 0 || nx >= width as i32 || ny >= height as i32 {
+                        continue;
+                    }
+                    let nidx = (ny as usize) * width + (nx as usize);
+                    if !visited[nidx] && is_fg(nidx) {
+                        visited[nidx] = true;
+                        stack.push(nidx);
+                    }
+                }
+            }
+        }
+
+        if size >= 4 {
+            large_components += 1;
+        }
+    }
+
+    large_components
+}
+
 pub(crate) fn validate_bundle(
     preset: &RenderPreset,
     framing: &GlobalFraming,
@@ -72,6 +135,7 @@ pub(crate) fn validate_bundle(
 
     let mut empty_frames = 0usize;
     let mut clipped_frames = 0usize;
+    let mut disconnected_frames = 0usize;
 
     let check_top = preset.margin_top_px >= 2;
     let check_bottom = preset.margin_bottom_px >= 2;
@@ -100,6 +164,8 @@ pub(crate) fn validate_bundle(
 
         if opaque == 0 {
             empty_frames += 1;
+        } else if count_large_components(frame.rgba.as_slice(), w, h, preset.ground_shadow) > 1 {
+            disconnected_frames += 1;
         }
         if clipped {
             clipped_frames += 1;
@@ -139,6 +205,14 @@ pub(crate) fn validate_bundle(
         errors.push("PNG and lossless WebP decoded RGBA bytes do not match".to_string());
     }
 
+    let connectivity_warning = if disconnected_frames > 0 {
+        Some(format!(
+            "{disconnected_frames} frame(s) have detached silhouette islands (>= 4 px)"
+        ))
+    } else {
+        None
+    };
+
     let ok = errors.is_empty();
 
     Ok(ValidationReport {
@@ -149,7 +223,9 @@ pub(crate) fn validate_bundle(
         png_webp_parity,
         empty_frames,
         clipped_frames,
+        disconnected_frames,
         framing_warning: framing.framing_warning.clone(),
+        connectivity_warning,
         idle_height_ratio: framing.idle_height_ratio,
         png_bytes,
         webp_bytes,

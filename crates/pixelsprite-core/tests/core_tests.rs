@@ -250,14 +250,14 @@ fn default_preset_produces_105_frames_and_deterministic_hashes() {
 
 #[test]
 fn validates_preset_constraints() {
-    for valid_size in [32, 64, 128] {
+    for valid_size in [32, 64, 128, 256] {
         let p = RenderPreset {
             sprite_size: valid_size,
             ..Default::default()
         };
         assert!(validate_preset(&p).is_ok());
     }
-    for invalid_size in [16, 48, 256] {
+    for invalid_size in [16, 48, 512] {
         let p = RenderPreset {
             sprite_size: invalid_size,
             ..Default::default()
@@ -374,9 +374,18 @@ fn sidescroller_preset_preserves_default_and_defines_11_anims() {
     ] {
         assert!(kinds.contains(&expected), "missing {expected:?}");
     }
-    assert_eq!(serde_json::to_string(&AnimationKind::DodgeRoll).unwrap(), "\"dodge_roll\"");
-    assert_eq!(serde_json::to_string(&AnimationKind::GroundSlam).unwrap(), "\"ground_slam\"");
-    assert_eq!(serde_json::to_string(&AnimationKind::LedgeGrab).unwrap(), "\"ledge_grab\"");
+    assert_eq!(
+        serde_json::to_string(&AnimationKind::DodgeRoll).unwrap(),
+        "\"dodge_roll\""
+    );
+    assert_eq!(
+        serde_json::to_string(&AnimationKind::GroundSlam).unwrap(),
+        "\"ground_slam\""
+    );
+    assert_eq!(
+        serde_json::to_string(&AnimationKind::LedgeGrab).unwrap(),
+        "\"ledge_grab\""
+    );
 }
 
 fn minimal_valid_weapon() -> WeaponAttachmentSpec {
@@ -433,7 +442,10 @@ fn merge_weapon_namespaces_materials_and_replaces_existing_weapon_parts() {
 
     let merged = merge_weapon_attachment(&base, &weapon).expect("merge succeeds");
     assert_eq!(merged.id, format!("{}_{}", base.id, weapon.id));
-    assert_eq!(merged.palette_groups.get("metal").map(String::as_str), Some("#444444"));
+    assert_eq!(
+        merged.palette_groups.get("metal").map(String::as_str),
+        Some("#444444")
+    );
     assert_eq!(
         merged.palette_groups.get("wpn__metal").map(String::as_str),
         Some("#cfd8dc")

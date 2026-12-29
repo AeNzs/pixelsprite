@@ -24,7 +24,7 @@ fn outline_color(base_rgb: [u8; 3], preset: &RenderPreset) -> [u8; 3] {
 pub fn shade_and_outline(gbuffer: &GBuffer, preset: &RenderPreset) -> Vec<[u8; 4]> {
     let w = gbuffer.width as usize;
     let h = gbuffer.height as usize;
-    let shaded = shade_gbuffer(gbuffer);
+    let shaded = shade_gbuffer(gbuffer, preset.shading);
     let mut out = shaded.clone();
 
     if w == 0 || h == 0 || shaded.len() < w.saturating_mul(h) {

@@ -17,6 +17,8 @@ pixelsprite-mesh = { path = "../pixelsprite-mesh" }
 pixelsprite-pixel = { path = "../pixelsprite-pixel" }
 pixelsprite-render = { path = "../pixelsprite-render" }
 pixelsprite-rig = { path = "../pixelsprite-rig" }
+pixelsprite-vfx = { path = "../pixelsprite-vfx" }
+pixelsprite-world = { path = "../pixelsprite-world" }
 rayon.workspace = true
 schemars.workspace = true
 serde.workspace = true

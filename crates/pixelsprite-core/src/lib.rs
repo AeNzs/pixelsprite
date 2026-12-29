@@ -16,6 +16,5 @@ pub use spec::{
     GENERATOR_VERSION, PIPELINE_REV, SCHEMA_VERSION,
 };
 pub use validate::{
-    merge_weapon_attachment, parse_hex_color, validate_preset, validate_spec,
-    validate_weapon_spec,
+    merge_weapon_attachment, parse_hex_color, validate_preset, validate_spec, validate_weapon_spec,
 };

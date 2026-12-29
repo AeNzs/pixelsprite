@@ -1,0 +1,16 @@
+[package]
+name = "pixelsprite-vfx"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+image.workspace = true
+pixelsprite-core = { path = "../pixelsprite-core" }
+pixelsprite-export = { path = "../pixelsprite-export" }
+png.workspace = true
+rayon.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

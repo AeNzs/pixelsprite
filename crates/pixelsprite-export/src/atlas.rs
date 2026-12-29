@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use image::codecs::png::PngEncoder;
 use image::codecs::webp::WebPEncoder;
 use image::{ExtendedColorType, ImageEncoder};
@@ -77,6 +79,60 @@ pub(crate) fn encode_webp_lossless_rgba(
     Ok(buf)
 }
 
+pub(crate) fn encode_indexed_png_rgba(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    palette: &[[u8; 4]],
+) -> Result<Vec<u8>, ExportError> {
+    if palette.is_empty() || palette.len() > 256 {
+        return encode_png_rgba(rgba, width, height);
+    }
+
+    let mut lut: BTreeMap<[u8; 4], u8> = BTreeMap::new();
+    let mut plte = Vec::with_capacity(palette.len() * 3);
+    let mut trns = Vec::with_capacity(palette.len());
+    for (idx, &entry) in palette.iter().enumerate() {
+        let normalized = if entry[3] == 0 {
+            [0, 0, 0, 0]
+        } else {
+            [entry[0], entry[1], entry[2], 255]
+        };
+        lut.entry(normalized).or_insert(idx as u8);
+        plte.push(normalized[0]);
+        plte.push(normalized[1]);
+        plte.push(normalized[2]);
+        trns.push(normalized[3]);
+    }
+
+    let pixel_count = (width as usize).saturating_mul(height as usize);
+    let mut indices = Vec::with_capacity(pixel_count);
+    for &chunk in rgba.as_chunks::<4>().0 {
+        let key = if chunk[3] == 0 {
+            [0, 0, 0, 0]
+        } else {
+            [chunk[0], chunk[1], chunk[2], 255]
+        };
+        let Some(&idx) = lut.get(&key) else {
+            return encode_png_rgba(rgba, width, height);
+        };
+        indices.push(idx);
+    }
+
+    let mut buf = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut buf, width, height);
+        encoder.set_color(png::ColorType::Indexed);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::High);
+        encoder.set_palette(plte);
+        encoder.set_trns(trns);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(&indices)?;
+    }
+    Ok(buf)
+}
+
 pub(crate) fn encode_palette_png(palette: &[[u8; 4]]) -> Result<Vec<u8>, ExportError> {
     let swatch = 8u32;
     let count = (palette.len() as u32).max(1);
@@ -99,7 +155,7 @@ pub(crate) fn encode_palette_png(palette: &[[u8; 4]]) -> Result<Vec<u8>, ExportE
         }
     }
 
-    encode_png_rgba(&buf, width, height)
+    encode_indexed_png_rgba(&buf, width, height, palette)
 }
 
 pub(crate) fn pack_atlas_pages(
@@ -203,7 +259,7 @@ pub(crate) fn pack_atlas_pages(
             )
         };
 
-        let png_bytes = encode_png_rgba(&page_rgba, page_w, page_h)?;
+        let png_bytes = encode_indexed_png_rgba(&page_rgba, page_w, page_h, &sprites.palette)?;
         let webp_bytes = encode_webp_lossless_rgba(&page_rgba, page_w, page_h)?;
 
         pages.push(EncodedAtlasPage {

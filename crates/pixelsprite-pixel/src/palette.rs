@@ -144,6 +144,14 @@ fn median_cut_palette(counts: &BTreeMap<[u8; 3], usize>, max_colors: usize) -> V
 }
 
 pub fn quantize_global_palette(
+    frames: Vec<PixelFrame>,
+    max_opaque_colors: usize,
+) -> QuantizedSpriteSet {
+    quantize_global_palette_with_protected(&[], frames, max_opaque_colors)
+}
+
+pub fn quantize_global_palette_with_protected(
+    protected_colors: &[[u8; 3]],
     mut frames: Vec<PixelFrame>,
     max_opaque_colors: usize,
 ) -> QuantizedSpriteSet {
@@ -177,8 +185,35 @@ pub fn quantize_global_palette(
         };
     }
 
-    let centroids = median_cut_palette(&color_counts, budget);
-    for c in &centroids {
+    // Pin protected colors (e.g. emissive eyes/gems) before running median-cut
+    // so small high-contrast details are never absorbed into large body colors.
+    let mut pinned: Vec<[u8; 3]> = protected_colors
+        .iter()
+        .copied()
+        .filter(|c| color_counts.contains_key(c))
+        .collect();
+    pinned.sort();
+    pinned.dedup();
+    pinned.truncate(budget);
+
+    let mut remaining_counts = color_counts.clone();
+    for c in &pinned {
+        remaining_counts.remove(c);
+    }
+
+    let remaining_budget = budget.saturating_sub(pinned.len());
+    let centroids = median_cut_palette(&remaining_counts, remaining_budget);
+
+    let mut opaque_palette = Vec::with_capacity(budget);
+    opaque_palette.extend_from_slice(&pinned);
+    for c in centroids {
+        if !opaque_palette.contains(&c) && opaque_palette.len() < budget {
+            opaque_palette.push(c);
+        }
+    }
+    opaque_palette.sort();
+
+    for c in &opaque_palette {
         palette.push([c[0], c[1], c[2], 255]);
     }
 
@@ -186,7 +221,7 @@ pub fn quantize_global_palette(
     for &rgb in color_counts.keys() {
         let mut best_color = [rgb[0], rgb[1], rgb[2], 255];
         let mut best_dist = u32::MAX;
-        for &c in &centroids {
+        for &c in &opaque_palette {
             let d = squared_dist(rgb, c);
             if d < best_dist {
                 best_dist = d;

@@ -1,5 +1,7 @@
 use glam::{Mat3, Mat4, Vec2, Vec3};
-use pixelsprite_core::{AnimationKind, DirectionSpec, OutlineMode, RenderPreset};
+use pixelsprite_core::{
+    AnimationKind, BoneTag, DirectionSpec, MaterialFinish, OutlineMode, RenderPreset,
+};
 use pixelsprite_mesh::MonsterMesh;
 use pixelsprite_rig::{evaluate_pose, normalized_frame_t, EvaluatedPose, MonsterRig};
 
@@ -15,6 +17,7 @@ pub struct GBuffer {
     pub material_id: Vec<u16>,
     pub part_id: Vec<u16>,
     pub outline_mode: Vec<OutlineMode>,
+    pub finish: Vec<MaterialFinish>,
     pub emissive: Vec<bool>,
     pub alpha: Vec<u8>,
 }
@@ -30,12 +33,21 @@ pub struct GlobalFraming {
     pub framing_warning: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GroundShadowAnchor {
+    pub cx: f32,
+    pub cy: f32,
+    pub rx: f32,
+    pub ry: f32,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderedFrame {
     pub animation: AnimationKind,
     pub direction: DirectionSpec,
     pub frame_index: u32,
     pub gbuffer: GBuffer,
+    pub ground_shadow: GroundShadowAnchor,
 }
 
 pub fn compute_global_framing(
@@ -111,8 +123,8 @@ pub fn compute_global_framing(
     let safe_top = preset.margin_top_px.max(1) as f32;
     let safe_bottom = preset.margin_bottom_px.max(1) as f32;
 
-    let avail_w = (sprite_size as f32 - 2.0 * safe_side - 1.0).max(1.0);
-    let avail_h = (sprite_size as f32 - safe_top - safe_bottom - 1.0).max(1.0);
+    let avail_w = (sprite_size as f32 - 2.0 * safe_side - 2.0).max(1.0);
+    let avail_h = (sprite_size as f32 - safe_top - safe_bottom - 2.0).max(1.0);
 
     let scale_x = avail_w / (2.0 * max_abs_x.max(1e-4));
     let scale_y = avail_h / (max_y.max(0.0) - min_y.min(0.0)).max(1e-4);
@@ -123,8 +135,8 @@ pub fn compute_global_framing(
         (sprite_size as i32) - (preset.margin_bottom_px as i32),
     ];
     let base_pivot_y = pivot_px[1];
-    let max_bot_y = (sprite_size as f32 - safe_bottom) + 0.4;
-    if (base_pivot_y as f32 - min_y * scale_px_per_unit) > max_bot_y {
+    let max_bot_y = sprite_size as f32 - safe_bottom - 0.5;
+    if min_y < -1e-5 && (base_pivot_y as f32 - min_y * scale_px_per_unit) > max_bot_y {
         pivot_px[1] = (max_bot_y + min_y * scale_px_per_unit).floor() as i32;
     }
 
@@ -186,30 +198,131 @@ pub fn rasterize_pose(
     framing: &GlobalFraming,
     sprite_size: u32,
 ) -> GBuffer {
-    let len = (sprite_size as usize).saturating_mul(sprite_size as usize);
-    let mut gbuffer = GBuffer {
-        width: sprite_size,
-        height: sprite_size,
+    rasterize_pose_with_supersample(mesh, pose, camera, framing, sprite_size, 1)
+}
+
+fn empty_gbuffer(width: u32, height: u32) -> GBuffer {
+    let len = (width as usize).saturating_mul(height as usize);
+    GBuffer {
+        width,
+        height,
         color_base: vec![[0, 0, 0]; len],
         depth: vec![f32::NEG_INFINITY; len],
         normal: vec![Vec3::ZERO; len],
         material_id: vec![0; len],
         part_id: vec![u16::MAX; len],
         outline_mode: vec![OutlineMode::None; len],
+        finish: vec![MaterialFinish::Matte; len],
         emissive: vec![false; len],
         alpha: vec![0; len],
-    };
-
-    if sprite_size == 0 {
-        return gbuffer;
     }
+}
+
+fn downsample_gbuffer(hi: &GBuffer, sprite_size: u32, ss: u32) -> GBuffer {
+    let mut out = empty_gbuffer(sprite_size, sprite_size);
+    let hi_w = hi.width as usize;
+
+    for y in 0..sprite_size {
+        for x in 0..sprite_size {
+            let mut max_depth = f32::NEG_INFINITY;
+            let mut opaque_count = 0u32;
+            let mut best_any: Option<(usize, f32, u16)> = None;
+            let mut best_emissive: Option<(usize, f32, u16)> = None;
+            let mut best_detail: Option<(usize, f32, u16)> = None;
+
+            for dy in 0..ss {
+                for dx in 0..ss {
+                    let sx = (x * ss + dx) as usize;
+                    let sy = (y * ss + dy) as usize;
+                    let sidx = sy * hi_w + sx;
+                    if hi.alpha[sidx] == 0 {
+                        continue;
+                    }
+                    opaque_count += 1;
+                    let d = hi.depth[sidx];
+                    let pid = hi.part_id[sidx];
+                    if d > max_depth {
+                        max_depth = d;
+                    }
+                    let is_better = match best_any {
+                        None => true,
+                        Some((_, bd, bpid)) => d > bd || (d == bd && pid < bpid),
+                    };
+                    if is_better {
+                        best_any = Some((sidx, d, pid));
+                    }
+                    if hi.emissive[sidx] {
+                        let em_better = match best_emissive {
+                            None => true,
+                            Some((_, bd, bpid)) => d > bd || (d == bd && pid < bpid),
+                        };
+                        if em_better {
+                            best_emissive = Some((sidx, d, pid));
+                        }
+                    }
+                    if hi.outline_mode[sidx] == OutlineMode::None {
+                        let det_better = match best_detail {
+                            None => true,
+                            Some((_, bd, bpid)) => d > bd || (d == bd && pid < bpid),
+                        };
+                        if det_better {
+                            best_detail = Some((sidx, d, pid));
+                        }
+                    }
+                }
+            }
+
+            // Majority coverage (>= 2 of 4 sub-pixels) prevents morphological dilation of silhouettes,
+            // while preserving tiny emissive / OutlineMode::None details even at 1 sub-pixel hit.
+            let min_coverage = (ss * ss).div_ceil(2);
+            let chosen = match (best_emissive, best_detail, best_any) {
+                (Some((eidx, ed, _)), _, Some(_)) if max_depth - ed <= 0.15 => Some(eidx),
+                (_, Some((didx, dd, _)), Some(_)) if max_depth - dd <= 0.15 => Some(didx),
+                (_, _, Some((aidx, _, _))) if opaque_count >= min_coverage => Some(aidx),
+                _ => None,
+            };
+
+            if let Some(src) = chosen {
+                let dst = (y * sprite_size + x) as usize;
+                out.color_base[dst] = hi.color_base[src];
+                out.depth[dst] = hi.depth[src];
+                out.normal[dst] = hi.normal[src];
+                out.material_id[dst] = hi.material_id[src];
+                out.part_id[dst] = hi.part_id[src];
+                out.outline_mode[dst] = hi.outline_mode[src];
+                out.finish[dst] = hi.finish[src];
+                out.emissive[dst] = hi.emissive[src];
+                out.alpha[dst] = 255;
+            }
+        }
+    }
+
+    out
+}
+
+pub fn rasterize_pose_with_supersample(
+    mesh: &MonsterMesh,
+    pose: &EvaluatedPose,
+    camera: &CameraBasis,
+    framing: &GlobalFraming,
+    sprite_size: u32,
+    supersample: u32,
+) -> GBuffer {
+    let ss = supersample.clamp(1, 2);
+    if sprite_size == 0 {
+        return empty_gbuffer(0, 0);
+    }
+
+    let hi_size = sprite_size.saturating_mul(ss);
+    let mut gbuffer = empty_gbuffer(hi_size, hi_size);
 
     let mat_rgb = material_rgb_table(mesh);
     let view_mat3 = Mat3::from_mat4(camera.view_matrix);
-    let scale = framing.scale_px_per_unit;
-    let pivot_x = framing.pivot_px[0] as f32;
-    let pivot_y = framing.pivot_px[1] as f32;
-    let max_coord = (sprite_size - 1) as i32;
+    let ss_f = ss as f32;
+    let scale = framing.scale_px_per_unit * ss_f;
+    let pivot_x = framing.pivot_px[0] as f32 * ss_f;
+    let pivot_y = framing.pivot_px[1] as f32 * ss_f;
+    let max_coord = (hi_size - 1) as i32;
 
     let mut projected = Vec::new();
 
@@ -297,7 +410,7 @@ pub fn rasterize_pose(
                         let b2 = cw2 / wsum;
 
                         let z = b0 * a.vz + b1 * b.vz + b2 * c.vz;
-                        let idx = (py as u32 * sprite_size + px as u32) as usize;
+                        let idx = (py as u32 * hi_size + px as u32) as usize;
                         let cur_z = gbuffer.depth[idx];
                         let cur_part = gbuffer.part_id[idx];
 
@@ -309,6 +422,7 @@ pub fn rasterize_pose(
                             gbuffer.material_id[idx] = part.material_id;
                             gbuffer.part_id[idx] = part.part_id;
                             gbuffer.outline_mode[idx] = part.outline;
+                            gbuffer.finish[idx] = part.finish;
                             gbuffer.emissive[idx] = part.emissive;
                             gbuffer.alpha[idx] = 255;
                         }
@@ -318,7 +432,85 @@ pub fn rasterize_pose(
         }
     }
 
-    gbuffer
+    if ss > 1 {
+        downsample_gbuffer(&gbuffer, sprite_size, ss)
+    } else {
+        gbuffer
+    }
+}
+
+/// Projects the rest-pose core body footprint onto the ground plane (Y=0) for one direction.
+/// Invariant: excludes wings/weapons/appendages and animation poses so shadow stays anchored.
+pub fn compute_ground_shadow_anchor(
+    mesh: &MonsterMesh,
+    camera: &CameraBasis,
+    framing: &GlobalFraming,
+    sprite_size: u32,
+) -> GroundShadowAnchor {
+    let bounds_for = |core_only: bool| -> Option<(f32, f32, f32, f32)> {
+        let mut min_x = f32::INFINITY;
+        let mut max_x = f32::NEG_INFINITY;
+        let mut min_z = f32::INFINITY;
+        let mut max_z = f32::NEG_INFINITY;
+        for part in &mesh.parts {
+            if core_only
+                && !matches!(
+                    part.bone,
+                    BoneTag::Root | BoneTag::Torso | BoneTag::LegL | BoneTag::LegR
+                )
+            {
+                continue;
+            }
+            for v in &part.vertices {
+                min_x = min_x.min(v.pos.x);
+                max_x = max_x.max(v.pos.x);
+                min_z = min_z.min(v.pos.z);
+                max_z = max_z.max(v.pos.z);
+            }
+        }
+        min_x.is_finite().then_some((min_x, max_x, min_z, max_z))
+    };
+
+    let (ground_center, hx, hz) = match bounds_for(true).or_else(|| bounds_for(false)) {
+        Some((min_x, max_x, min_z, max_z)) => (
+            Vec3::new((min_x + max_x) * 0.5, 0.0, (min_z + max_z) * 0.5),
+            ((max_x - min_x) * 0.5).max(0.05),
+            ((max_z - min_z) * 0.5).max(0.05),
+        ),
+        None => (Vec3::ZERO, 0.15, 0.15),
+    };
+
+    let scale = framing.scale_px_per_unit;
+    let vp_center = camera.view_matrix.transform_point3(ground_center);
+    let raw_cx = framing.pivot_px[0] as f32 + vp_center.x * scale;
+    let raw_cy = framing.pivot_px[1] as f32 - vp_center.y * scale;
+
+    let vx = camera.view_matrix.transform_vector3(Vec3::X * hx);
+    let vz = camera.view_matrix.transform_vector3(Vec3::Z * hz);
+    let rx_px = (vx.x * vx.x + vz.x * vz.x).sqrt() * scale;
+    let ry_px = (vx.y * vx.y + vz.y * vz.y).sqrt() * scale;
+
+    let w = sprite_size as f32;
+    let h = sprite_size as f32;
+    let max_rx = ((w - 3.0) * 0.5).min(w * 0.40).max(1.0);
+    let min_rx = (w * 0.05).max(2.0).min(max_rx);
+    let rx = (rx_px * 0.88).clamp(min_rx, max_rx);
+
+    let max_ry = ((h - 3.0) * 0.5).min((h * 0.09).max(2.5)).max(1.0);
+    let min_ry = (rx * 0.22).clamp(1.2, 2.5).min(max_ry);
+    let ry = (ry_px * 0.85).clamp(min_ry, max_ry);
+
+    let min_cx = 1.0 + rx;
+    let max_cx = (w - 2.0 - rx).max(min_cx);
+    let min_cy = 1.0 + ry;
+    let max_cy = (h - 2.0 - ry).max(min_cy);
+
+    GroundShadowAnchor {
+        cx: raw_cx.clamp(min_cx, max_cx),
+        cy: raw_cy.clamp(min_cy, max_cy),
+        rx,
+        ry,
+    }
 }
 
 pub fn render_all_frames(
@@ -331,6 +523,10 @@ pub fn render_all_frames(
         .directions
         .iter()
         .map(|d| camera_basis(d.yaw_deg, preset.camera_elevation_deg))
+        .collect();
+    let dir_shadows: Vec<GroundShadowAnchor> = cameras
+        .iter()
+        .map(|cam| compute_ground_shadow_anchor(mesh, cam, &framing, preset.sprite_size))
         .collect();
 
     let total_frames: usize = preset
@@ -349,14 +545,27 @@ pub fn render_all_frames(
             })
             .collect();
 
-        for (dir, cam) in preset.directions.iter().zip(cameras.iter()) {
+        for ((dir, cam), &ground_shadow) in preset
+            .directions
+            .iter()
+            .zip(cameras.iter())
+            .zip(dir_shadows.iter())
+        {
             for (frame_index, pose) in poses.iter().enumerate() {
-                let gbuffer = rasterize_pose(mesh, pose, cam, &framing, preset.sprite_size);
+                let gbuffer = rasterize_pose_with_supersample(
+                    mesh,
+                    pose,
+                    cam,
+                    &framing,
+                    preset.sprite_size,
+                    preset.supersample,
+                );
                 frames.push(RenderedFrame {
                     animation: anim.kind,
                     direction: dir.clone(),
                     frame_index: frame_index as u32,
                     gbuffer,
+                    ground_shadow,
                 });
             }
         }

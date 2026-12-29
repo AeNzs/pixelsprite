@@ -11,6 +11,10 @@
     "eye": "#1c2541",
     "blush": "#ff8fab"
   },
+  "material_finishes": {
+    "jelly": "glossy",
+    "crown": "metal"
+  },
   "parts": [
     { "id": "body", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.36, 0.0], "size": [0.82, 0.66, 0.74], "mat": "jelly" },
     { "id": "skirt", "shape": "ellipsoid", "bone": "torso", "pos": [0.0, 0.16, 0.0], "size": [0.88, 0.26, 0.80], "mat": "jelly", "outline": "silhouette_only" },

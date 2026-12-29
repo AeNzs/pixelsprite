@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use glam::Vec3;
 use pixelsprite_core::{
-    parse_hex_color, validate_spec, BoneTag, CoreError, MonsterSpec, OutlineMode,
+    parse_hex_color, validate_spec, BoneTag, CoreError, MaterialFinish, MonsterSpec, OutlineMode,
 };
 use thiserror::Error;
 
@@ -41,6 +41,7 @@ pub struct PartMesh {
     pub bone: BoneTag,
     pub material_id: u16,
     pub outline: OutlineMode,
+    pub finish: MaterialFinish,
     pub emissive: bool,
     pub pivot_override: Option<Vec3>,
     pub vertices: Vec<Vertex>,
@@ -97,16 +98,24 @@ pub fn build_monster_mesh(spec: &MonsterSpec) -> Result<MonsterMesh, MeshError> 
             .copied()
             .ok_or_else(|| MeshError::UnknownMaterial(part.mat.clone()))?;
 
+        let finish = spec
+            .material_finishes
+            .get(&part.mat)
+            .copied()
+            .unwrap_or_default();
+
         let part_id = u16::try_from(parts.len())
             .map_err(|_| MeshError::IndexOverflow(format!("part count {}", parts.len())))?;
-        let (vertices, triangles) =
-            primitives::generate_transformed_primitive(part.shape, part.pos, part.rot, part.size);
+        let (vertices, triangles) = primitives::generate_transformed_primitive(
+            part.shape, part.pos, part.rot, part.size, part.taper, part.bend,
+        );
         parts.push(PartMesh {
             part_id,
             name: part.id.clone(),
             bone: part.bone,
             material_id,
             outline: part.outline,
+            finish,
             emissive: part.emissive,
             pivot_override: part.pivot_override.map(Vec3::from_array),
             vertices,
@@ -125,6 +134,8 @@ pub fn build_monster_mesh(spec: &MonsterSpec) -> Result<MonsterMesh, MeshError> 
                 mirrored_pos,
                 mirrored_rot,
                 part.size,
+                part.taper,
+                part.bend,
             );
             parts.push(PartMesh {
                 part_id: mirror_part_id,
@@ -132,6 +143,7 @@ pub fn build_monster_mesh(spec: &MonsterSpec) -> Result<MonsterMesh, MeshError> 
                 bone: mirrored_bone,
                 material_id,
                 outline: part.outline,
+                finish,
                 emissive: part.emissive,
                 pivot_override: mirrored_pivot,
                 vertices: m_vertices,

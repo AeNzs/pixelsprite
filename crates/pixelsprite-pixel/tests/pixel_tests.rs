@@ -2,11 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use glam::Vec3;
 use pixelsprite_core::{
-    AnimationKind, Archetype, BoneTag, DirectionSpec, MonsterSpec, OutlineMode, OutlineStyle,
-    PartSpec, RenderPreset, ShapeKind, SCHEMA_VERSION,
+    AnimationKind, Archetype, BoneTag, DirectionSpec, MaterialFinish, MonsterSpec, OutlineMode,
+    OutlineStyle, PartSpec, RenderPreset, ShadingMode, ShapeKind, SCHEMA_VERSION,
 };
 use pixelsprite_mesh::build_monster_mesh;
-use pixelsprite_pixel::{process_frames, quantize_global_palette, shade_and_outline, PixelFrame};
+use pixelsprite_pixel::{
+    process_frames, quantize_global_palette, quantize_global_palette_with_protected,
+    shade_and_outline, PixelFrame,
+};
 use pixelsprite_render::{render_all_frames, GBuffer};
 use pixelsprite_rig::build_rig;
 
@@ -31,6 +34,8 @@ fn make_part(
         outline: OutlineMode::Full,
         pivot_override: None,
         emissive: false,
+        taper: [1.0, 1.0],
+        bend: 0.0,
     }
 }
 
@@ -57,6 +62,8 @@ fn small_spec_with_3_materials() -> MonsterSpec {
         archetype: Archetype::Biped,
         seed: 0,
         palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
         parts: vec![
             make_part(
                 "body",
@@ -108,6 +115,7 @@ fn solid_quad_gbuffer(
         material_id: vec![0; len],
         part_id: vec![u16::MAX; len],
         outline_mode: vec![OutlineMode::None; len],
+        finish: vec![MaterialFinish::Matte; len],
         emissive: vec![false; len],
         alpha: vec![0; len],
     };
@@ -330,4 +338,235 @@ fn ground_shadow_draws_under_sprite_within_safe_bounds_without_touching_opaque()
             }
         }
     }
+}
+
+#[test]
+fn ground_shadow_stays_anchored_per_direction_against_weapons_and_flying_wings() {
+    let preset = RenderPreset {
+        ground_shadow: true,
+        ..RenderPreset::default()
+    };
+
+    // 1. Biped with an asymmetric weapon: shadow anchor is invariant across all animations
+    // per direction and stays centered on the body footprint (not pulled toward the weapon).
+    let mut armed = small_spec_with_3_materials();
+    armed.parts.push(make_part(
+        "arm_r",
+        ShapeKind::Capsule,
+        BoneTag::ArmR,
+        [-0.30, 0.62, 0.0],
+        [0.12, 0.32, 0.12],
+        "skin",
+        false,
+    ));
+    armed.parts.push(make_part(
+        "long_spear",
+        ShapeKind::Box,
+        BoneTag::Weapon,
+        [-0.75, 0.62, 0.30],
+        [1.10, 0.08, 0.08],
+        "horn",
+        false,
+    ));
+    let armed_mesh = build_monster_mesh(&armed).expect("mesh");
+    let armed_rig = build_rig(armed.archetype, &armed_mesh);
+    let (armed_framing, armed_rendered) = render_all_frames(&armed_mesh, &armed_rig, &preset);
+
+    let mut per_dir_anchor = BTreeMap::new();
+    for frame in &armed_rendered {
+        let prev = per_dir_anchor
+            .entry(frame.direction.name.clone())
+            .or_insert(frame.ground_shadow);
+        assert_eq!(
+            *prev, frame.ground_shadow,
+            "shadow anchor drifted on direction {} at {:?} frame {}",
+            frame.direction.name, frame.animation, frame.frame_index
+        );
+    }
+    let front_armed = per_dir_anchor.get("front").expect("front anchor");
+    assert!(
+        (front_armed.cx - armed_framing.pivot_px[0] as f32).abs() < 0.5,
+        "asymmetric weapon shifted front ground shadow cx={} away from pivot_x={}",
+        front_armed.cx,
+        armed_framing.pivot_px[0]
+    );
+
+    // 2. Flying creature with wide flapping wings: shadow stays constant across all wing poses,
+    // ignores wing span, and leaves a clear vertical hover gap below the flying sprite.
+    let mut palette_groups = BTreeMap::new();
+    palette_groups.insert("fur".to_string(), "#4b3869".to_string());
+    palette_groups.insert("wing".to_string(), "#7a5195".to_string());
+    let flying_spec = MonsterSpec {
+        schema_version: SCHEMA_VERSION,
+        id: "bat_shadow_test".to_string(),
+        archetype: Archetype::Flying,
+        seed: 0,
+        palette_groups,
+        material_finishes: BTreeMap::new(),
+        effects: Vec::new(),
+        parts: vec![
+            make_part(
+                "body",
+                ShapeKind::Ellipsoid,
+                BoneTag::Torso,
+                [0.0, 0.44, 0.0],
+                [0.32, 0.38, 0.28],
+                "fur",
+                false,
+            ),
+            make_part(
+                "wing",
+                ShapeKind::Prism,
+                BoneTag::WingL,
+                [0.52, 0.50, 0.0],
+                [0.78, 0.30, 0.06],
+                "wing",
+                true,
+            ),
+        ],
+    };
+    let fly_mesh = build_monster_mesh(&flying_spec).expect("fly mesh");
+    let fly_rig = build_rig(flying_spec.archetype, &fly_mesh);
+    let (_fly_framing, fly_rendered) = render_all_frames(&fly_mesh, &fly_rig, &preset);
+
+    let mut fly_per_dir = BTreeMap::new();
+    for frame in &fly_rendered {
+        let prev = fly_per_dir
+            .entry(frame.direction.name.clone())
+            .or_insert(frame.ground_shadow);
+        assert_eq!(
+            *prev, frame.ground_shadow,
+            "flying shadow drifted on {} at {:?} frame {}",
+            frame.direction.name, frame.animation, frame.frame_index
+        );
+    }
+
+    let fly_set = process_frames(&fly_rendered, &preset);
+    let shadow_px = [22, 24, 38, 255];
+    let idle_front_rendered = fly_rendered
+        .iter()
+        .find(|f| {
+            f.animation == AnimationKind::Idle && f.direction.name == "front" && f.frame_index == 0
+        })
+        .expect("idle front rendered");
+    let idle_front_pixel = fly_set
+        .frames
+        .iter()
+        .find(|f| {
+            f.animation == AnimationKind::Idle && f.direction.name == "front" && f.frame_index == 0
+        })
+        .expect("idle front pixel");
+
+    let mut sprite_max_y = 0u32;
+    for y in 0..idle_front_rendered.gbuffer.height {
+        for x in 0..idle_front_rendered.gbuffer.width {
+            if idle_front_rendered.gbuffer.alpha
+                [(y * idle_front_rendered.gbuffer.width + x) as usize]
+                > 0
+            {
+                sprite_max_y = sprite_max_y.max(y);
+            }
+        }
+    }
+    let mut shadow_min_y = idle_front_pixel.height;
+    let mut shadow_count = 0usize;
+    for y in 0..idle_front_pixel.height {
+        for x in 0..idle_front_pixel.width {
+            if idle_front_pixel.rgba[(y * idle_front_pixel.width + x) as usize] == shadow_px {
+                shadow_min_y = shadow_min_y.min(y);
+                shadow_count += 1;
+            }
+        }
+    }
+    assert!(shadow_count > 0, "expected visible flying ground shadow");
+    assert!(
+        sprite_max_y + 2 < shadow_min_y,
+        "flying creature should hover above ground shadow (sprite_max_y={sprite_max_y}, shadow_min_y={shadow_min_y})"
+    );
+}
+
+#[test]
+fn toon3_dither_uses_strictly_3_colors_per_material_with_ordered_checker_pattern() {
+    let len = 8 * 8;
+    let mut g = GBuffer {
+        width: 8,
+        height: 8,
+        color_base: vec![[160, 90, 90]; len],
+        depth: vec![1.0; len],
+        // Normal right inside the shadow<->mid transition band around N.L = 0.15
+        normal: vec![Vec3::new(0.58, 0.40, 0.20).normalize(); len],
+        material_id: vec![1; len],
+        part_id: vec![1; len],
+        outline_mode: vec![OutlineMode::None; len],
+        finish: vec![MaterialFinish::Matte; len],
+        emissive: vec![false; len],
+        alpha: vec![255; len],
+    };
+    let preset = RenderPreset {
+        shading: ShadingMode::Toon3Dither,
+        ..RenderPreset::default()
+    };
+    let out = shade_and_outline(&g, &preset);
+    let unique: BTreeSet<[u8; 4]> = out.iter().copied().collect();
+    assert!(
+        unique.len() == 2,
+        "expected Bayer 2x2 transition between 2 of the 3 tone colors, got {unique:?}"
+    );
+    assert_ne!(out[0], out[1]);
+    assert_ne!(out[0], out[8]);
+
+    // Also test crease AO lowers lighting when >= 2 neighbors are significantly closer
+    g.normal = vec![Vec3::new(0.20, 0.40, 0.50).normalize(); len];
+    for &(nx, ny) in &[(3usize, 4usize), (4, 3), (5, 4), (4, 5)] {
+        g.depth[ny * 8 + nx] = 1.5;
+    }
+    let out_ao = shade_and_outline(
+        &g,
+        &RenderPreset {
+            shading: ShadingMode::Toon3,
+            ..RenderPreset::default()
+        },
+    );
+    let center_rgb = out_ao[4 * 8 + 4];
+    let corner_rgb = out_ao[0];
+    assert!(
+        center_rgb[0] < corner_rgb[0],
+        "expected crease AO to darken recessed pixel (center={center_rgb:?}, corner={corner_rgb:?})"
+    );
+}
+
+#[test]
+fn protected_emissive_colors_survive_adaptive_quantization_over_63_colors() {
+    let mut rgba = vec![[0, 0, 0, 0]; 16 * 16];
+    for (i, slot) in rgba.iter_mut().enumerate().take(100) {
+        *slot = [
+            ((i * 19) % 256) as u8,
+            ((i * 37) % 256) as u8,
+            ((i * 61) % 256) as u8,
+            255,
+        ];
+    }
+    let eye_rgb = [255, 250, 40];
+    rgba[120] = [eye_rgb[0], eye_rgb[1], eye_rgb[2], 255];
+
+    let frames = vec![PixelFrame {
+        animation: AnimationKind::Idle,
+        direction: DirectionSpec {
+            name: "front".to_string(),
+            yaw_deg: 0.0,
+        },
+        frame_index: 0,
+        width: 16,
+        height: 16,
+        rgba,
+    }];
+
+    let q = quantize_global_palette_with_protected(&[eye_rgb], frames, 63);
+    assert!(q.quantized);
+    assert!(q.palette.len() <= 64);
+    assert!(
+        q.palette
+            .contains(&[eye_rgb[0], eye_rgb[1], eye_rgb[2], 255]),
+        "protected emissive eye color must remain exact in quantized palette"
+    );
 }
